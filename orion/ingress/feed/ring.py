@@ -21,7 +21,7 @@ class RingSnapshot:
     is in the last slot. There is no head index.
     """
 
-    __slots__ = ("features", "valid", "aux", "last_time", "last_close", "filled", "waiting")
+    __slots__ = ("features", "valid", "aux", "last_time", "last_close", "filled", "waiting", "last_hour")
 
     def __init__(
         self,
@@ -32,6 +32,7 @@ class RingSnapshot:
         filled: int,
         waiting: bool,
         aux: np.ndarray | None = None,
+        last_hour: int | None = None,
     ) -> None:
         self.features = features
         self.valid = valid
@@ -40,6 +41,7 @@ class RingSnapshot:
         self.last_close = last_close
         self.filled = filled
         self.waiting = waiting
+        self.last_hour = None if last_hour is None else int(last_hour)
 
 
 class Seam:
@@ -71,6 +73,7 @@ class Ring:
         self.start = 0
         self.last_time: int | None = None
         self.last_close: float | None = None
+        self.last_hour: int | None = None
         self.filled = 0
         self.waiting = False
 
@@ -191,7 +194,9 @@ class Ring:
         aux = None if self.aux is None else self.view_aux()
         if aux is not None:
             aux.setflags(write=False)
-        return RingSnapshot(features, valid, self.last_time, close, self.filled, self.waiting, aux)
+        return RingSnapshot(
+            features, valid, self.last_time, close, self.filled, self.waiting, aux, self.last_hour
+        )
 
     def restore(self, snap: RingSnapshot) -> None:
         if snap.features.shape != self.features.shape or snap.valid.shape != self.valid.shape:
@@ -215,4 +220,5 @@ class Ring:
                 self.aux[:filled] = snap.aux[-filled:]
         self.last_time = None if snap.last_time is None else int(snap.last_time)
         self.last_close = None if snap.last_close is None else float(snap.last_close)
+        self.last_hour = None if snap.last_hour is None else int(snap.last_hour)
         self.waiting = bool(snap.waiting)

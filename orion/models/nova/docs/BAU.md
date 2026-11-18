@@ -8,7 +8,11 @@ Die Reihenfolge aus `DESIGN.md` unter `Ordner`. Ein Schritt endet mit einer Zahl
 
 Der Kopf ist der kurze Pinball in PyTorch. Er friert auf den Lernstunden ein. Die Prüfung vergleicht seinen Pinball auf den späteren Stunden mit dem Median der Lernstunden. Ein Symbol, eine Stimme. Ohne Coder, ohne Tor, ohne Weite, ohne Aufschlag, ohne Prototypen.
 
-Fertig, wenn diese Zahl steht und keine Stunde der falschen Rolle gegeben wurde.
+Die Zahl kommt aus echten Stundendateien über den Ingress. `run` geht mit dem `Feed` durch die Uhr. Nach jeder Stunde kommt `release`, bevor die nächste Datei aufgeht. Die Lenkstunden werden freigegeben und nicht gefittet. Die späteren Stunden kommen danach, einmal, nur in die Prüfung. Spec für diesen Lauf ist fest: wenige Spalten, ein Fenster, ein S.
+
+Eine künstliche Uhr beendet den Schritt nicht. Drei aufeinanderfolgende Stunden reichen für den Beweis: eine Lernstunde, eine Lenkstunde, eine spätere Stunde, mindestens zwei Symbole. Die mittlere Datei darf den Fit nicht erreichen, und die Naht zwischen zwei Dateien muss im Ring liegen. Zweihundert Stunden prüfen dieselbe Grenze noch einmal. Sie machen den Kopf nicht wahr.
+
+Fertig, wenn diese zwei Zahlen von diesen Dateien stehen und ein Test zeigt, dass eine spätere Stunde den Fit nicht gesehen hat. Der Schritt wird erst dann committed.
 
 ## 2. Lage
 

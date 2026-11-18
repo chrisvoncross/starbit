@@ -266,7 +266,9 @@ class _Walker:
             window_aux = None if ring.aux is None else ring.view_aux()
             label = None if self.mark is None else self._label(held)
             ref = float(ring.last_close) if ring.last_close is not None else float("nan")
+            decision = ring.last_hour
             ring.push(time, held.close, held.features, self._aux_row(held))
+            ring.last_hour = int(event["hour"])
             return Row(
                 hour=int(event["hour"]),
                 symbol=symbol,
@@ -280,12 +282,14 @@ class _Walker:
                 ref=ref,
                 label=label,
                 window_aux=window_aux,
+                close_hour=None if decision is None else int(decision),
             )
         extra = self._aux_row(held)
         if kind == "start":
             ring.push(time, held.close, held.features, extra)
         else:
             ring.restart(time, held.close, held.features, extra)
+        ring.last_hour = int(event["hour"])
         return None
 
     def _aux_row(self, candle: Candle) -> np.ndarray | None:

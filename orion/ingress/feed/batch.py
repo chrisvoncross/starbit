@@ -27,6 +27,7 @@ class Row:
     ref: float
     label: object
     window_aux: np.ndarray | None = None
+    close_hour: int | None = None
 
 
 @dataclass
@@ -49,6 +50,8 @@ class Batch:
     symbol: np.ndarray
     open_time_ms: np.ndarray
     label: np.ndarray
+    hour: np.ndarray
+    close_hour: np.ndarray
     window_aux: np.ndarray | None = None
 
     def __len__(self) -> int:
@@ -92,6 +95,8 @@ def collate(rows: list[Row], seed: int) -> tuple[Batch, int]:
     ref = np.empty(count, dtype=np.float64)
     symbol = np.empty(count, dtype=np.int64)
     open_time_ms = np.empty(count, dtype=np.int64)
+    hour = np.empty(count, dtype=np.int64)
+    close_hour = np.empty(count, dtype=np.int64)
     label = np.empty(count, dtype=object)
     window_aux = None
     if picked[0].window_aux is not None:
@@ -107,6 +112,8 @@ def collate(rows: list[Row], seed: int) -> tuple[Batch, int]:
         ref[index] = row.ref
         symbol[index] = row.symbol
         open_time_ms[index] = row.open_time_ms
+        hour[index] = row.hour
+        close_hour[index] = row.hour if row.close_hour is None else int(row.close_hour)
         label[index] = row.label
         if window_aux is not None:
             window_aux[index] = row.window_aux
@@ -120,6 +127,8 @@ def collate(rows: list[Row], seed: int) -> tuple[Batch, int]:
         ref=ref,
         symbol=symbol,
         open_time_ms=open_time_ms,
+        hour=hour,
+        close_hour=close_hour,
         label=label,
         window_aux=window_aux,
     )
