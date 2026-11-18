@@ -23,6 +23,24 @@ orion = [
 cast = [
     "catboost>=1.2.7",
 ]
+# Nova, for xlstm==2.0.6 and mlstm_kernels==2.0.6.
+# The measured image is the RunPod template vishva123/cuda-12.6-pytorch-2.11-runpod.
+# It supplies Python 3.12, torch 2.11.0+cu126, Triton 3.6.0, and a GPU of compute capability >= 8.0.
+# Torch stays off this list. xlstm asks for torch>=2.0, and pip would replace the image wheel.
+# On 2026-11-18 that image trained the mLSTM block, the Triton xl_chunk kernel, and the sLSTM CUDA kernel.
+# torch 2.15.0+cu134 with Triton 3.9 did not. Triton 3.9 removed tl.make_block_ptr, which mlstm_kernels 2.0.6 still calls, and the sLSTM forward call failed.
+# A newer xlstm replaces these two pins and this note. The template is kept only after the same three calls train again.
+nova = [
+    "numpy>=1.26",
+    "pyarrow>=18,<20",
+    "pylance>=0.20",
+    "boto3>=1.35",
+    "catboost>=1.2.7",
+    "scikit-learn>=1.5",
+    "mapie>=1.2",
+    "xlstm==2.0.6",
+    "mlstm_kernels==2.0.6",
+]
 # Same label as cast, XGBoost's own quantile booster. Numpy comes from the orion extra.
 xgboost = [
     "xgboost>=3",

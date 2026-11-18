@@ -36,6 +36,10 @@ Fertig, wenn die Deckung eine eigene Zahl neben dem Pinball des Medians ist.
 
 ## 5. Danach
 
-Gebraucht, Finden, die Quote und das Live. Sie bekommen Module, wenn der Stand aus Schritt 1 eine Zahl hat und die Schritte davor stehen. Der Zustand aus NX-AI/xlstm kommt, wenn ein Spec ein langes X nennt und der ganze Stand damit die späteren Stunden schlägt.
+`search/need.py`, `search/find.py`, `quote/check.py`, `live/step.py`.
+
+Gebraucht streicht Stücke und fittet gedeckelte Teilmengen neu. Er behält nicht. Finden nimmt ein Stück aus dem Speicher und lässt die Suche K mal neu laufen. K setzt der Start. Die Quote liest die eingefrorene Weite auf dem behaltenen Stand und fragt, ob sie eine Maker-Quote gewesen wäre. Sie bewegt den Median nicht und fittet nicht. Das Live lässt den eingefrorenen Stand auf dem nächsten Schluss laufen. Eine geschlossene Kerze bewegt die Gewichte nicht.
+
+Diese Dateien entstehen hier, wenn der Stand aus Schritt 1 eine Zahl hat und die Schritte davor stehen. Der Zustand aus NX-AI/xlstm kommt in `fit/coder.py`, wenn ein Spec ein langes X nennt und der ganze Stand damit die späteren Stunden schlägt.
 
 Die offenen Vergleiche bleiben in `MESSUNGEN.md`. Ein Schritt hier entscheidet sie nicht.

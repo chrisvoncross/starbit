@@ -155,7 +155,7 @@ Der Bau liegt unter `orion/models/nova/`. Code liegt dort noch nicht. Die vorige
 
 Gruppen gibt es, weil es verschiedene Gründe zur Änderung gibt. Eine Datei je Begriff wäre flach. Ein Paket je Werkzeug wäre die Naht, die vor dem Fit entsteht.
 
-`read` kennt den Fit nicht. `fit` kennt die Weite nicht und öffnet keine Stunde. `width` und `proto` kennen die Schleife nicht. `exam` fittet nicht. `write` importiert PyTorch nicht. `run` ist der einzige Ort, der die Stunden an die Teile gibt.
+`read` kennt den Fit nicht. `fit` kennt die Weite nicht und öffnet keine Stunde. `width` und `proto` kennen die Schleife nicht. `exam` fittet nicht. `write` importiert PyTorch nicht. `run` ist der einzige Ort, der die Stunden an die Teile gibt. `search` behält nicht. `quote` fittet nicht und bewegt den Median nicht. `live` fittet nicht.
 
 | Pfad | Tut |
 |---|---|
@@ -180,9 +180,13 @@ Gruppen gibt es, weil es verschiedene Gründe zur Änderung gibt. Eine Datei je 
 | `store.py` | Die zwei Speicher. Bestandene und verworfene Specs, Gewichte, Fehler, Schnitte. |
 | `record/log.py` | Je Teil, was er gelesen und zurückgegeben hat. |
 | `run.py` | Schreiben, fitten, wählen, prüfen, in dieser Folge. |
+| `search/need.py` | Gebraucht. Streicht Stücke und fittet gedeckelte Teilmengen neu. Ruft den Fit. Behält nicht. Die Datei liegt mit Schritt 5. |
+| `search/find.py` | Finden. Nimmt ein Stück aus dem Speicher und lässt die Suche K mal neu laufen. K setzt der Start. Die Datei liegt mit Schritt 5. |
+| `quote/check.py` | Die Quote. Eigene Prüfung auf dem behaltenen Stand. Liest die eingefrorene Weite und fragt, ob sie eine Maker-Quote gewesen wäre. Bewegt den Median nicht. Fittet nicht. Die Datei liegt mit Schritt 5. |
+| `live/step.py` | Das Live. Der eingefrorene Stand auf dem nächsten Schluss. Eine geschlossene Kerze bewegt die Gewichte nicht. Fittet nicht. Die Datei liegt mit Schritt 5. |
 | `tests/` | Dieselben Grenzen, auf Fenstern im Speicher. |
 
-Nicht in diesem Baum: Gebraucht, Finden, die Quote, das Live. Sie rufen `exam` und `run`, wenn der erste Stand eine Zahl hat. Ein leeres Modul dafür ist keine Planung.
+Die vier Pfade sind benannt. Die Dateien entstehen in Schritt 5 von `BAU.md`, wenn der erste Stand eine Zahl hat. Ein leeres Modul davor ist keine Planung.
 
 Die zwei Speicher und die Gewichte sind Dateien des Laufs. Welches Sprachmodell `write` aufruft, steht hier nicht fest.
 
