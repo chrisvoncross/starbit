@@ -1,0 +1,41 @@
+# Bau
+
+Die Reihenfolge aus `DESIGN.md` unter `Ordner`. Ein Schritt endet mit einer Zahl. Der nächste beginnt danach. Module, die der Schritt nicht braucht, werden nicht angelegt.
+
+## 1. Kopf
+
+`read/window.py`, `read/label.py`, `fit/scale.py`, `fit/head.py`, `fit/stand.py`, `exam/score.py`, `hours.py`, `run.py`.
+
+Der Kopf ist der kurze Pinball in PyTorch. Er friert auf den Lernstunden ein. Die Prüfung vergleicht seinen Pinball auf den späteren Stunden mit dem Median der Lernstunden. Ein Symbol, eine Stimme. Ohne Coder, ohne Tor, ohne Weite, ohne Aufschlag, ohne Prototypen.
+
+Fertig, wenn diese Zahl steht und keine Stunde der falschen Rolle gegeben wurde.
+
+## 2. Lage
+
+`fit/coder.py` als kurze Abbildung, `fit/gate.py`, `fit/loss.py`. Der zweite Term zieht Fenster gleicher Form zusammen. Der Kopf liest den Vektor. Der Coder gibt die Abstände nicht aus.
+
+Fertig, wenn ein Stand mit Coder die späteren Stunden einmal gegen den Stand aus Schritt 1 gelesen hat.
+
+## 3. Rückmeldung
+
+`proto/assign.py`, `fit/project.py`, `exam/report.py`, `store.py`, `write/spec.py`.
+
+Die Prototypen entstehen auf den Lernstunden. Der Projektor lernt die Kennung. Der Fehler je Nachbarschaft wird auf den Lenkstunden geschrieben und nicht gelernt. Das Schreiben gibt den nächsten Spec zurück und liest die nächste Kerze nicht.
+
+Fertig, wenn eine zweite Runde nur aus den Speichern kommt.
+
+## 4. Weite
+
+`width/model.py`, `width/catboost.py`, `width/offset.py`.
+
+CatBoost fittet das obere Quantil auf den Merkmalen aus Schritt 1. MAPIE setzt den Aufschlag auf den Lenkstunden und friert ihn ein. Die Deckung wird einmal gelesen und wählt den Median nicht neu.
+
+`width/linear.py` liegt erst, wenn die Zeile `Weite` in `MESSUNGEN.md` läuft.
+
+Fertig, wenn die Deckung eine eigene Zahl neben dem Pinball des Medians ist.
+
+## 5. Danach
+
+Gebraucht, Finden, die Quote und das Live. Sie bekommen Module, wenn der Stand aus Schritt 1 eine Zahl hat und die Schritte davor stehen. Der Zustand aus NX-AI/xlstm kommt, wenn ein Spec ein langes X nennt und der ganze Stand damit die späteren Stunden schlägt.
+
+Die offenen Vergleiche bleiben in `MESSUNGEN.md`. Ein Schritt hier entscheidet sie nicht.
