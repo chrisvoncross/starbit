@@ -18,13 +18,15 @@ Fertig, wenn diese zwei Zahlen von diesen Dateien stehen und ein Test zeigt, das
 
 `fit/coder.py` als kurze Abbildung, `fit/gate.py`, `fit/loss.py`. Der zweite Term zieht Fenster gleicher Form zusammen. Der Kopf liest den Vektor. Der Coder gibt die Abstände nicht aus.
 
-Fertig, wenn ein Stand mit Coder die späteren Stunden einmal gegen den Stand aus Schritt 1 gelesen hat.
+Der Coder dieses Schritts ist die kurze Abbildung. Dieselbe Prüfung läuft daneben mit einem xLSTM-Coder auf einem langen Fenster. Beide Zahlen kommen von dieser GPU. Läuft die lange Zelle nicht, verlässt sie den Plan.
+
+Fertig, wenn beide Zahlen auf den späteren Stunden neben der Zahl aus Schritt 1 stehen und ein Test zeigt, dass die spätere Stunde den Fit nicht gesehen hat.
 
 ## 3. Rückmeldung
 
 `proto/assign.py`, `fit/project.py`, `exam/report.py`, `store.py`, `write/spec.py`.
 
-Die Prototypen entstehen auf den Lernstunden. Der Projektor lernt die Kennung. Der Fehler je Nachbarschaft wird auf den Lenkstunden geschrieben und nicht gelernt. Das Schreiben gibt den nächsten Spec zurück und liest die nächste Kerze nicht.
+Die Prototypen entstehen auf den Lernstunden. Der Projektor lernt die Kennung. Der Fehler je Nachbarschaft wird auf den Lenkstunden geschrieben und nicht gelernt. Das Schreiben liest den Speicher und gibt einen Spec zurück, ohne Sprachmodell. Ein Sprachmodell ersetzt diesen Schreiber, wenn die Meldung feststeht: die Kennung, der Fehler und, wenn der Schreiber einen Vektor annimmt, der Vektor. Ein Training dieses Modells gehört nicht zu diesem Bau. Das Schreiben liest die nächste Kerze nicht.
 
 Fertig, wenn eine zweite Runde nur aus den Speichern kommt.
 

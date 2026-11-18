@@ -64,25 +64,32 @@ class Passage:
     seam_ms: int | None
 
 
-def walk(
+@dataclass(frozen=True)
+class Held:
+    learn: list[Close]
+    later: list[Close]
+    cut: Cut
+    fit_hours: tuple[int, ...]
+    opened: tuple[str, ...]
+    released: tuple[str, ...]
+    steer_rows: int
+    seam: np.ndarray | None
+    seam_ms: int | None
+
+
+def _gather(
     tokens: tuple[str, ...] | list[str],
     read,
     symbols: tuple[int, ...],
     columns: tuple[int, ...],
     kinds: tuple[str, ...],
-    span: int,
     tick: float | dict[int, float],
     lookback: int,
     learn: int,
     steer: int,
-    steps: int = 40,
-    lr: float = 1e-2,
-    seed: int = 0,
-    batch: int = 32,
-    tol: float | None = None,
-) -> Passage:
-    """One hour file at a time. The steer hour is released and not fit."""
-
+    seed: int,
+    batch: int,
+) -> Held:
     from orion.ingress.feed.cursor import Feed
     from orion.ingress.read.stream import Stream
 
@@ -140,8 +147,31 @@ def walk(
         raise ValueError("the fit saw an hour it must not see")
     if steer_rows == 0:
         raise ValueError("the steer hour produced no row")
-    result = _score(learn_rows, later_rows, cut, kinds, span, steps, lr, seed, tol)
-    return Passage(result, fit_hours, tuple(opened), tuple(released), steer_rows, seam, seam_ms)
+    return Held(learn_rows, later_rows, cut, fit_hours, tuple(opened), tuple(released), steer_rows, seam, seam_ms)
+
+
+def walk(
+    tokens: tuple[str, ...] | list[str],
+    read,
+    symbols: tuple[int, ...],
+    columns: tuple[int, ...],
+    kinds: tuple[str, ...],
+    span: int,
+    tick: float | dict[int, float],
+    lookback: int,
+    learn: int,
+    steer: int,
+    steps: int = 40,
+    lr: float = 1e-2,
+    seed: int = 0,
+    batch: int = 32,
+    tol: float | None = None,
+) -> Passage:
+    """One hour file at a time. The steer hour is released and not fit."""
+
+    held = _gather(tokens, read, symbols, columns, kinds, tick, lookback, learn, steer, seed, batch)
+    result = _score(held.learn, held.later, held.cut, kinds, span, steps, lr, seed, tol)
+    return Passage(result, held.fit_hours, held.opened, held.released, held.steer_rows, held.seam, held.seam_ms)
 
 
 def _score(
@@ -345,6 +375,103 @@ def prove(
         seed=seed,
         batch=64,
         tol=tol,
+    )
+
+
+def lage(
+    tokens: tuple[str, ...] | list[str],
+    symbols: tuple[int, ...],
+    *,
+    lookback: int = 32,
+    long: int = 128,
+    span: int = 16,
+    steps: int = 40,
+    lr: float = 1e-2,
+    seed: int = 0,
+    minimum: int = 200,
+) -> dict:
+    """The short coder and the long state, each once, beside the step-1 head."""
+
+    names = tuple(str(token) for token in tokens)
+    ids = tuple(int(symbol) for symbol in symbols)
+    for token in names:
+        counts = _bar_counts(token, ids)
+        short = {symbol: count for symbol, count in counts.items() if count < minimum}
+        if short:
+            raise ValueError(f"{token} is short: {short}")
+    columns, kinds = _spec()
+    ticks = ticks_on(names[0], ids)
+    held = _gather(
+        names,
+        lambda token: read_sealed(token, ids),
+        ids,
+        columns,
+        kinds,
+        ticks,
+        lookback,
+        1,
+        1,
+        seed,
+        64,
+    )
+    head = _score(held.learn, held.later, held.cut, kinds, span, steps, lr, seed, 1e-4)
+    near = _place(held, kinds, span, steps, lr, seed, "short")
+    state: Result | None = None
+    state_error: str | None = None
+    try:
+        wide = _gather(
+            names,
+            lambda token: read_sealed(token, ids),
+            ids,
+            columns,
+            kinds,
+            ticks,
+            long,
+            1,
+            1,
+            seed,
+            64,
+        )
+        state = _place(wide, kinds, span, min(steps, 20), lr, seed, "state")
+    except RuntimeError as exc:
+        state_error = str(exc)
+    return {"head": head, "short": near, "state": state, "state_error": state_error, "fit_hours": held.fit_hours}
+
+
+def _place(held: Held, kinds: tuple[str, ...], span: int, steps: int, lr: float, seed: int, kind: str) -> Result:
+    from orion.models.nova.fit.loss import Place
+
+    learn = [_checked(close, kinds) for close in held.learn]
+    later = [_checked(close, kinds) for close in held.later]
+    learn_x, learn_s, learn_y, learn_symbols = _rows(learn, kinds, span)
+    later_x, later_s, later_y, later_symbols = _rows(later, kinds, span)
+    typical = float(np.median(learn_s))
+    step = lr if typical <= 1.0 else lr / typical
+    place = Place(learn_x.shape[1], learn_x.shape[2], steps, step, seed, kind)
+    place.fit(learn_x, learn_s, learn_y, _symbol_weight(learn_symbols), 1e-4)
+    medians = learn_median(learn_symbols, learn_y)
+    shared = sorted(set(later_symbols.tolist()) & set(int(close.symbol) for close in learn))
+    if not shared:
+        raise ValueError("a later symbol needs learning rows before it can vote")
+    keep_mask = np.isin(later_symbols, shared)
+    pred = place.predict(later_x, later_s, later_symbols, medians)
+    base = baseline(later_symbols[keep_mask], later_y[keep_mask], medians)
+    model = vote(later_symbols[keep_mask], later_y[keep_mask], pred[keep_mask])
+    base_score = vote(later_symbols[keep_mask], later_y[keep_mask], base)
+    learn_pred = place.predict(learn_x, learn_s, learn_symbols, medians)
+    learn_base = vote(learn_symbols, learn_y, baseline(learn_symbols, learn_y, medians))
+    weights = tuple(tensor.numpy() for tensor in place.weights())
+    return Result(
+        held.cut.learn,
+        held.cut.steer,
+        held.cut.later,
+        model,
+        base_score,
+        keeps(model, base_score),
+        weights,
+        vote(learn_symbols, learn_y, learn_pred),
+        learn_base,
+        int(place.taken),
     )
 
 

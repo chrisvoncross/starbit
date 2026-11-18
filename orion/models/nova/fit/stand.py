@@ -104,7 +104,7 @@ def _weighted_median(values: torch.Tensor, weight: torch.Tensor | None) -> torch
         return values.median()
     order = torch.argsort(values)
     passed = torch.cumsum(weight[order], dim=0)
-    index = int(torch.searchsorted(passed, torch.tensor(0.5)).item())
+    index = int(torch.searchsorted(passed, torch.tensor(0.5, device=passed.device)).item())
     index = min(max(index, 0), int(values.shape[0]) - 1)
     return values[order][index]
 
