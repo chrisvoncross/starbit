@@ -1,4 +1,4 @@
-"""Write is not in this step. The run hands each hour to one role."""
+"""The run hands each hour to one role. The writer reads the stores."""
 
 from __future__ import annotations
 
@@ -75,6 +75,7 @@ class Held:
     steer_rows: int
     seam: np.ndarray | None
     seam_ms: int | None
+    steer: list[Close]
 
 
 def _gather(
@@ -103,7 +104,7 @@ def _gather(
     opener = _restrict(read, symbols, opened)
     learn_rows: list[Close] = []
     later_rows: list[Close] = []
-    steer_rows = 0
+    steer: list[Close] = []
     seam = None
     seam_ms = None
     stream = Stream(names, opener)
@@ -129,7 +130,7 @@ def _gather(
                 if close is None:
                     continue
                 if role == "steer":
-                    steer_rows += 1
+                    steer.append(close)
                     continue
                 if role == "learn":
                     learn_rows.append(close)
@@ -145,9 +146,20 @@ def _gather(
     fit_hours = tuple(sorted({int(row.hour) for row in learn_rows}))
     if set(fit_hours) & set(cut.steer) or set(fit_hours) & set(cut.later):
         raise ValueError("the fit saw an hour it must not see")
-    if steer_rows == 0:
+    if not steer:
         raise ValueError("the steer hour produced no row")
-    return Held(learn_rows, later_rows, cut, fit_hours, tuple(opened), tuple(released), steer_rows, seam, seam_ms)
+    return Held(
+        learn_rows,
+        later_rows,
+        cut,
+        fit_hours,
+        tuple(opened),
+        tuple(released),
+        len(steer),
+        seam,
+        seam_ms,
+        steer,
+    )
 
 
 def walk(
@@ -415,7 +427,7 @@ def lage(
         64,
     )
     head = _score(held.learn, held.later, held.cut, kinds, span, steps, lr, seed, 1e-4)
-    near = _place(held, kinds, span, steps, lr, seed, "short")
+    near, _near_place = _place(held, kinds, span, steps, lr, seed, "short")
     state: Result | None = None
     state_error: str | None = None
     try:
@@ -432,13 +444,132 @@ def lage(
             seed,
             64,
         )
-        state = _place(wide, kinds, span, min(steps, 20), lr, seed, "state")
+        state, _state_place = _place(wide, kinds, span, min(steps, 20), lr, seed, "state")
     except RuntimeError as exc:
         state_error = str(exc)
     return {"head": head, "short": near, "state": state, "state_error": state_error, "fit_hours": held.fit_hours}
 
 
-def _place(held: Held, kinds: tuple[str, ...], span: int, steps: int, lr: float, seed: int, kind: str) -> Result:
+def rueck(
+    tokens: tuple[str, ...] | list[str],
+    symbols: tuple[int, ...],
+    *,
+    lookback: int = 32,
+    long: int = 128,
+    span: int = 16,
+    steps: int = 40,
+    lr: float = 1e-2,
+    seed: int = 0,
+    minimum: int = 200,
+    k: int = 4,
+) -> dict:
+    """Steps 1 to 3. The second round fits the spec the stores returned."""
+
+    from orion.models.nova.write.spec import LONG, SHORT, derive, named
+
+    if int(lookback) != SHORT or int(long) != LONG:
+        raise ValueError("this writer names the short window or the long one")
+    names = tuple(str(token) for token in tokens)
+    ids = tuple(int(symbol) for symbol in symbols)
+    for token in names:
+        counts = _bar_counts(token, ids)
+        short = {symbol: count for symbol, count in counts.items() if count < minimum}
+        if short:
+            raise ValueError(f"{token} is short: {short}")
+    columns, kinds = _spec()
+    ticks = ticks_on(names[0], ids)
+    held = _gather(
+        names,
+        lambda token: read_sealed(token, ids),
+        ids,
+        columns,
+        kinds,
+        ticks,
+        lookback,
+        1,
+        1,
+        seed,
+        64,
+    )
+    head = _score(held.learn, held.later, held.cut, kinds, span, steps, lr, seed, 1e-4)
+    near, near_place = _place(held, kinds, span, steps, lr, seed, "short")
+    wide: Held | None = None
+    state: Result | None = None
+    state_place = None
+    state_error: str | None = None
+    try:
+        wide = _gather(
+            names,
+            lambda token: read_sealed(token, ids),
+            ids,
+            columns,
+            kinds,
+            ticks,
+            long,
+            1,
+            1,
+            seed,
+            64,
+        )
+        state, state_place = _place(wide, kinds, span, min(steps, 20), lr, seed, "state")
+    except RuntimeError as exc:
+        state_error = str(exc)
+    stores = _stores()
+    _remember(stores, named(lookback, "short", span), near, near_place, held, kinds, span, seed, k)
+    if state is not None and state_place is not None and wide is not None:
+        _remember(stores, named(long, "state", span), state, state_place, wide, kinds, span, seed, k)
+    spec = derive(stores.kept, stores.rejected)
+    second: Result | None = None
+    second_error: str | None = None
+    second_hours: tuple[int, ...] | None = None
+    if spec.window == lookback:
+        target = held
+    elif spec.window == long and wide is not None:
+        target = wide
+    elif spec.window == long:
+        target = None
+        second_error = state_error
+    else:
+        raise ValueError("this writer names the short window or the long one")
+    if target is not None:
+        if spec.columns != tuple(name for name, _kind in SPEC) or spec.kinds != kinds:
+            raise ValueError("the spec names columns this round does not gather")
+        try:
+            taken = steps if spec.coder == "short" else min(steps, 20)
+            second, _second_place = _place(target, spec.kinds, spec.span, taken, lr, seed, spec.coder)
+            second_hours = target.fit_hours
+        except RuntimeError as exc:
+            second_error = str(exc)
+    worst, steer_base = _worst(stores)
+    return {
+        "head": head,
+        "short": near,
+        "state": state,
+        "state_error": state_error,
+        "spec": spec,
+        "second": second,
+        "second_error": second_error,
+        "fit_hours": held.fit_hours,
+        "second_hours": second_hours,
+        "kept": len(stores.kept),
+        "rejected": len(stores.rejected),
+        "worst": worst,
+        "steer_base": steer_base,
+    }
+
+
+def follow(spec, held: Held, kinds: tuple[str, ...], span: int, steps: int, lr: float, seed: int) -> Result:
+    """Fit the spec the writer returned. Later hours stay in the exam."""
+
+    if set(held.fit_hours) & set(held.cut.later) or set(held.fit_hours) & set(held.cut.steer):
+        raise ValueError("the fit saw an hour it must not see")
+    if not held.learn or any(close.features.shape[0] != spec.window for close in held.learn):
+        raise ValueError("the rows were gathered at another window")
+    result, _fitted = _place(held, kinds, span, steps, lr, seed, spec.coder)
+    return result
+
+
+def _place(held: Held, kinds: tuple[str, ...], span: int, steps: int, lr: float, seed: int, kind: str):
     from orion.models.nova.fit.loss import Place
 
     learn = [_checked(close, kinds) for close in held.learn]
@@ -461,7 +592,7 @@ def _place(held: Held, kinds: tuple[str, ...], span: int, steps: int, lr: float,
     learn_pred = place.predict(learn_x, learn_s, learn_symbols, medians)
     learn_base = vote(learn_symbols, learn_y, baseline(learn_symbols, learn_y, medians))
     weights = tuple(tensor.numpy() for tensor in place.weights())
-    return Result(
+    result = Result(
         held.cut.learn,
         held.cut.steer,
         held.cut.later,
@@ -473,6 +604,59 @@ def _place(held: Held, kinds: tuple[str, ...], span: int, steps: int, lr: float,
         learn_base,
         int(place.taken),
     )
+    return result, place
+
+
+def _stores():
+    from orion.models.nova.store import Stores
+
+    return Stores()
+
+
+def _remember(stores, spec, result: Result, place, held: Held, kinds, span: int, seed: int, k: int) -> None:
+    from orion.models.nova.exam.report import report
+    from orion.models.nova.exam.score import pinball
+    from orion.models.nova.fit.project import Project
+    from orion.models.nova.proto.assign import assign
+    from orion.models.nova.store import Round
+
+    learn = [_checked(close, kinds) for close in held.learn]
+    steer = [_checked(close, kinds) for close in held.steer]
+    learn_x, learn_s, learn_y, learn_symbols = _rows(learn, kinds, span)
+    steer_x, steer_s, steer_y, steer_symbols = _rows(steer, kinds, span)
+    learn_vec = place.encode(learn_x, learn_s)
+    steer_vec = place.encode(steer_x, steer_s)
+    bodies = assign(learn_vec, k, seed)
+    medians = learn_median(learn_symbols, learn_y)
+    pred = place.predict(steer_x, steer_s, steer_symbols, medians)
+    base = baseline(steer_symbols, steer_y, medians)
+    message = report(bodies.predict(steer_vec), steer_y, pred, place.gate.open(steer_vec))
+    project = Project(learn_vec.shape[1], bodies.k, seed)
+    project.fit(learn_vec, bodies.ids)
+    stores.add(
+        Round(
+            spec,
+            result.model,
+            result.baseline,
+            result.keep,
+            pinball(steer_y, base),
+            message.neighborhoods,
+            result.weights,
+            project.vector(steer_vec),
+            message.opened,
+        )
+    )
+
+
+def _worst(stores) -> tuple[float | None, float | None]:
+    worst = None
+    base = None
+    for item in tuple(stores.kept) + tuple(stores.rejected):
+        for hood in item.neighborhoods:
+            if worst is None or hood.error > worst:
+                worst = hood.error
+                base = item.steer_base
+    return worst, base
 
 
 def read_sealed(token: str, symbols: tuple[int, ...]):

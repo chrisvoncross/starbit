@@ -28,6 +28,8 @@ Fertig, wenn beide Zahlen auf den späteren Stunden neben der Zahl aus Schritt 1
 
 Die Prototypen entstehen auf den Lernstunden. Der Projektor lernt die Kennung. Der Fehler je Nachbarschaft wird auf den Lenkstunden geschrieben und nicht gelernt. Das Schreiben liest den Speicher und gibt einen Spec zurück, ohne Sprachmodell. Ein Sprachmodell ersetzt diesen Schreiber, wenn die Meldung feststeht: die Kennung, der Fehler und, wenn der Schreiber einen Vektor annimmt, der Vektor. Ein Training dieses Modells gehört nicht zu diesem Bau. Das Schreiben liest die nächste Kerze nicht.
 
+Das Fenster steht im Spec. Sind beide Speicher leer, gibt der Schreiber den freien Spec zurück: Fenster 32, S 16, die kurze Abbildung und die drei Spalten aus Schritt 1. Die Prototypen sind vier. Die Meldung an diesen Schreiber ist die Kennung und der Fehler auf den Lenkstunden. Den projizierten Vektor liest er nicht. Liegt der größte Fehler über dem Pinball des Medians auf denselben Lenkzeilen, nennt die nächste Runde Fenster 128 und den Zustand. Auf dem Median und darunter bleibt es bei Fenster 32 und der kurzen Abbildung. Eine andere Länge nennt erst ein späterer Spec.
+
 Fertig, wenn eine zweite Runde nur aus den Speichern kommt.
 
 ## 4. Weite

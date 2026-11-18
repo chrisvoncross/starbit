@@ -91,6 +91,13 @@ class Place:
             ticks[row] = medians[int(names[row])]
         return ticks
 
+    def encode(self, features: np.ndarray, scale: np.ndarray) -> np.ndarray:
+        if not self._frozen:
+            raise RuntimeError("the exam reads a frozen stand")
+        packed, _, _, _ = _batch(features, scale, None, None, self.coder)
+        with torch.no_grad():
+            return self.coder(packed).detach().cpu().numpy().astype(np.float64)
+
     def weights(self) -> tuple[torch.Tensor, ...]:
         coder = tuple(param.detach().cpu().clone() for param in self.coder.parameters())
         head = tuple(param.detach().cpu().clone() for param in self.head.parameters())
