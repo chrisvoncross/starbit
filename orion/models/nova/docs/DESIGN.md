@@ -19,7 +19,7 @@ Er nennt keine Schwelle und kein Gewicht. Das Sprachmodell schreibt den Spec. Es
 
 ## Block
 
-Der Kopf der Suche ist die kurze Zeile mit Pinball in PyTorch. Ein Booster auf derselben Zeile ist ein erlaubter Kopf. JAX ist kein Block. Die Weite gehört nicht zu diesem Kopf. Sie sitzt auf den Merkmalen, die dieser PyTorch-Fit eingefroren hat. CatBoost rechnet sie, bis `MESSUNGEN.md` einen anderen vorfittbaren Quantilkopf nennt.
+Die erste Rechnung ist kein Suchkopf. Sie ist CatBoost auf der vollen Zeile, eine Kerze, Quantile 0,5 und 0,8. JAX ist kein Block. Eine kurze PyTorch-Zeile auf drei Spalten ist gelaufen und hat den Median nicht geschlagen. Ein Coder sitzt nicht auf dieser Rechnung. Ein Booster auf einer dünnen Zeile ist kein Ersatz für die volle Zeile.
 
 Der Coder ist bei kurzem X eine kurze Abbildung. Bei langem X ist er ein Zustand. Die Zelle kommt aus NX-AI/xlstm und wird nicht selbst geschrieben. In der Größe, die hier fittet, lag xLSTM auf Vorhersage-Benchmarks vor Mamba-2 ([On Subquadratic Architectures](https://arxiv.org/abs/2606.12364)). Mamba bleibt ein zulässiger Zustand. Beide bleiben nur, wenn der ganze Stand die späteren Stunden schlägt. Der Zustand gibt die zwei Abstände nicht aus.
 
@@ -29,7 +29,7 @@ Am Schluss sind die geschlossenen Kerzen dieses Symbols bis zu diesem Schluss sc
 
 Das Fenster ist der Ring dieses Symbols (`orion/ingress`). Die Stunde ist die Datei. Der Ring überlebt sie. Liegt die nächste Kerze genau eine Kerze später, bleibt die Folge über diese Grenze ganz. Eine fehlende Kerze bleibt ein leerer Platz. Ein Loch, eine leere Stunde, ein Holdout oder ein Abstand, der kein Vielfaches der Kerze ist, reißt die Folge an dieser Stelle ab. Der Fit liest dieses Fenster. Das Stundentoken ist kein Merkmal.
 
-Der Spec nennt, welche dieser Kerzen und welche Spalten der Fit sieht. Die Ausgabe bleibt die zwei Abstände.
+Die erste Rechnung sieht jede Spalte der einen geschlossenen Kerze. Ein Fenster über mehrere Kerzen und eine Auswahl von Spalten kommen erst, wenn diese Zeile auf den späteren Stunden unter der blinden Schätzung liegt. Die Ausgabe bleibt die zwei Abstände.
 
 ## Skala
 
@@ -67,11 +67,11 @@ Der Start setzt wenige Runden auf den Lenkstunden und K klein, bevor die erste Z
 
 ## Verlust
 
-Der Fit hat zwei Terme auf den Lernstunden. Der Kopf minimiert den Pinball bei der Hälfte, für jeden der zwei Abstände einzeln (`zielbild.md`). Die Hälfte ist der bedingte Median dieses Abstands ([Strictly Proper Scoring Rules](https://doi.org/10.1198/016214506000001437)). Der Coder zieht Fenster gleicher Form zusammen und verschiedene auseinander. Der Pinball darf den Vektor lesen. Er darf den Coder nicht allein formen. Die Nachbarschaften, die dabei entstehen, und ihr Fehler sind der Beitrag des Fits. Die These hat sie nicht benannt.
+Die erste Rechnung hat einen Term. CatBoost minimiert den Pinball bei 0,5 und, als offenen Start, bei 0,8, je Abstand, nur auf den Lernstunden. 0,5 ist der bedingte Median dieses Abstands ([Strictly Proper Scoring Rules](https://doi.org/10.1198/016214506000001437)). Der zweite Term, Fenster gleicher Form, sitzt nicht auf dieser Rechnung. Er kommt erst, wenn jedes Symbol beim Median unter seiner eigenen Basis liegt.
 
 Die Vergleichsbasis bei leerem Speicher ist dieser Median, genommen auf den Lernstunden, angewandt auf die Stunden, die gerade werten.
 
-Behalten auf den späteren Stunden heißt: der mittlere Pinball je Symbol, dann der ungewichtete Mittelwert über die Symbole, liegt streng unter dem der bisher behaltenen Folge. Ein Symbol, eine Stimme. Gleiches bleibt draußen. Eine Wertung, die ein Tor oder einen Experten für sich auf anderen Zeilen besteht, gilt nicht. Gezählt wird die eine Ausgabe je Schluss, in Ticks.
+Behalten auf den späteren Stunden heißt: jedes Symbol liegt mit seinem Pinball streng unter seiner eigenen Basis aus den Lernstunden. Ein Symbol, eine Stimme. Der Mittelwert der Tick-Pinballs ist keine Stimme, solange die Abstände der Symbole in verschiedenen Größen liegen. Gleiches bleibt draußen. Eine Wertung, die ein Tor oder einen Experten für sich auf anderen Zeilen besteht, gilt nicht. Gezählt wird die eine Ausgabe je Schluss, in Ticks.
 
 ## Prüfung
 
@@ -93,9 +93,11 @@ Ein Satz an die nächste Runde, der einen Störfaktor behauptet, rechnet nichts.
 
 ## Lage
 
+Lage, Rückmeldung, Gebraucht und Finden starten, wenn die volle Zeile auf den späteren Stunden unter der blinden Schätzung liegt. Vorher erzeugt ein Spec dieser Art dieselbe dünne Rechnung noch einmal.
+
 Ein Coder liest die letzten X geschlossenen Kerzen als Veränderungen, nicht als Preise. Er wird so gefittet, dass zwei Fenster derselben Form nahe beieinander liegen und verschiedene Formen fern. X steht im Spec. Ist X kurz, ist der Coder eine kurze Abbildung. Ist X lang, darf er ein Zustand sein. xLSTM ist dafür der erste Kandidat, Mamba der zweite. Der Kopf, der die zwei Abstände gibt, bleibt der Pinball der kurzen Zeile. Er liest den Vektor über ein Tor ([Regime-Aware Mixture of Experts](https://dl.acm.org/doi/10.1145/3844275.3844281)).
 
-Coder, Tor und Kopf sind ein Stand. Eine zweite Gewichtsmenge für die Lage gibt es nicht. Nach dem Fit bleiben sie stehen. Am nächsten Schluss wird der Vektor aus den dann letzten X Kerzen neu gerechnet. Nahe am gelernten Ort geht dasselbe Tor auf, auch wenn keine Kerze dieselbe ist ([MERA](https://doi.org/10.1145/3701716.3715513)). Fern von jedem gelernten Ort gilt der Mittelpunkt der Lernstunden ([Regime-Aware Portfolio Management](https://arxiv.org/abs/2608.28252)).
+Coder, Tor und Kopf sind ein Stand. Am Schluss laufen sie in einem Durchlauf. Der Kopf sieht den Vektor. Getrennt wird nur gebaut und gewertet, damit ein Teil, dessen Wegfall den Pinball nicht verschlechtert, draußen bleibt. Eine zweite Gewichtsmenge für die Lage gibt es nicht. Nach dem Fit bleiben sie stehen. Am nächsten Schluss wird der Vektor aus den dann letzten X Kerzen neu gerechnet. Nahe am gelernten Ort geht dasselbe Tor auf, auch wenn keine Kerze dieselbe ist ([MERA](https://doi.org/10.1145/3701716.3715513)). Fern von jedem gelernten Ort gilt der Mittelpunkt der Lernstunden ([Regime-Aware Portfolio Management](https://arxiv.org/abs/2608.28252)).
 
 ## Rückmeldung
 
@@ -137,25 +139,23 @@ Der behaltene Stand läuft auf dem nächsten Schluss, ohne die Gewichte zu beweg
 
 ## Maker
 
-Die Quote ist eine eigene Prüfung auf dem behaltenen Stand. Sie beginnt, wenn dieser Stand den Median der Lernstunden auf den späteren Stunden schlägt. Der Stand ist der PyTorch-Fit. Auf den Merkmalen, die er eingefroren hat, fittet CatBoost je Abstand ein oberes Quantil, nur auf den Lernstunden, bis `MESSUNGEN.md` einen anderen vorfittbaren Kopf nennt. Diesen Pinball schreibt der Bau nicht selbst. Danach setzt MAPIE mit vorgefitteten Modellen auf den Lenkstunden einen Aufschlag je Abstand und friert ihn ein ([Conformalized Quantile Regression](https://arxiv.org/abs/1905.03222)). Der Schnitt ist die Zeitfolge. Ein zufälliger Split, ein Jackknife und ein Nachziehen bei jeder Kerze finden nicht statt. Die Ausgabe bleibt das obere Quantil plus diesen Aufschlag. Ein Intervall um den Median wird daraus nicht. Die späteren Stunden lesen die Deckung einmal. Die Abhängigkeit der Kerzen lässt die austauschbare Garantie nicht in voller Schärfe gelten. Der Gewinn gegen eigenen Code ist der getrennte Schnitt und der endliche Quantil-Index. Eine schlechte Deckung löscht den Median nicht. Ein gemittelter Pinball über Median und Quantil gilt nicht. Die Quote ist keine Ausgabe der Suche. Ein Fehlschlag der Quote sagt nichts über die zwei Abstände, und ein Fehlschlag der Abstände nichts über die Quote.
+Die Quote ist eine eigene Prüfung auf dem behaltenen Stand. Sie beginnt, wenn jedes Symbol mit dem Pinball bei 0,5 unter seiner eigenen Basis liegt. Diesen Pinball schreibt der Bau nicht selbst. CatBoost fittet den Median und, als offene zweite Höhe, den Start 0,8. Der Schnitt ist die Zeitfolge. Ein zufälliger Split, ein Jackknife und ein Nachziehen bei jeder Kerze finden nicht statt. Ein zweiseitiges Intervall hat einen anderen Score, den Intervall-Score. Es ist diese Prüfung nicht. Die späteren Stunden werden einmal gelesen. Eine schlechte Deckung löscht den Median nicht. Die Quote ist keine Ausgabe der Suche.
 
 ## Naht
 
 Zwei Stellen rufen ein Werkzeug. Der Rest des Laufs sieht die Bibliothek nicht.
 
-Die Weite bekommt die Merkmale, die der PyTorch-Fit eingefroren hat, und die Abstände der Lernstunden. Sie gibt ein Modell zurück, das ohne diese Zeilen einen Quantilwert je Abstand nennt. MAPIE sieht nur dieses Modell. CatBoost ist der Körper, weil es das obere Quantil fittet und danach ohne die Lernzeilen antwortet. Es ist nicht der Schätzer der zwei Mediane und nicht der Sieger der Tabelle in `forecasting/`. Eine lineare Pinball-Schicht ist der andere Körper in `MESSUNGEN.md`. Der Aufruf bleibt derselbe.
+Die erste Rechnung bekommt die volle Zeile und die Abstände der Lernstunden. Sie gibt ein Modell zurück, das ohne diese Zeilen den Median je Abstand nennt. CatBoost ist der Körper. Eine lineare Pinball-Schicht ist der andere Körper in `MESSUNGEN.md` und liegt erst, wenn diese Zeile eine Zahl hat.
 
-Die Prototypen bekommen die Vektoren der Lernstunden und geben je Fenster eine Kennung zurück. sklearn Mini-Batch-k-Means ist der Körper. Eine andere Zuordnung ersetzt den Körper, nicht den Aufruf.
-
-Ein Verzeichnis von Werkzeugen, das vor dem ersten Fit entsteht, ist keine Naht. Die Zelle des langen Blicks ist kein drittes Werkzeug. Sie ist der Zustand im Spec.
+Ein Verzeichnis von Werkzeugen, das vor dem ersten Fit entsteht, ist keine Naht. Die Zelle des langen Blicks liegt nicht im Baum. Sie kommt erst, wenn der Median je Symbol behält.
 
 ## Ordner
 
-Der Bau liegt unter `orion/models/nova/`. Code liegt dort noch nicht. Die vorige Schleife liegt unter `altes/cosmo/`.
+Der Bau liegt unter `orion/models/nova/`. Die Uhr, das Label, der Pinball und die volle Zeile liegen. Der Finder auf der dünnen Zeile ist gelöscht. Die vorige Schleife liegt unter `altes/cosmo/`.
 
 Gruppen gibt es, weil es verschiedene Gründe zur Änderung gibt. Eine Datei je Begriff wäre flach. Ein Paket je Werkzeug wäre die Naht, die vor dem Fit entsteht.
 
-`read` kennt den Fit nicht. `fit` kennt die Weite nicht und öffnet keine Stunde. `width` und `proto` kennen die Schleife nicht. `exam` fittet nicht. `write` importiert PyTorch nicht. `run` ist der einzige Ort, der die Stunden an die Teile gibt. `search` behält nicht. `quote` fittet nicht und bewegt den Median nicht. `live` fittet nicht.
+`read` kennt den Fit nicht. `fit` öffnet keine Stunde. `exam` fittet nicht. `run` ist der einzige Ort, der die Stunden an die Teile gibt. `search` behält nicht. `quote` fittet nicht und bewegt den Median nicht. `live` fittet nicht.
 
 | Pfad | Tut |
 |---|---|
@@ -163,21 +163,10 @@ Gruppen gibt es, weil es verschiedene Gründe zur Änderung gibt. Eine Datei je 
 | `read/window.py` | Das Fenster aus dem Ring bis zum Schluss. Lücken bleiben Lücken. Das Stundentoken kommt nicht mit. |
 | `read/label.py` | Die zwei Abstände in Ticks. Sieht die Merkmale nicht. |
 | `fit/scale.py` | Ticks ab dem Schluss, `log1p`, Median und MAD der letzten S Kerzen. Die Skala geht als Zahl mit. Die Rückrechnung steht vor dem Pinball. |
-| `fit/coder.py` | Kurze Abbildung oder Zustand. Die Zelle kommt aus NX-AI/xlstm. Sie gibt die Abstände nicht aus. |
-| `fit/gate.py` | Liest den Vektor des Coders. |
 | `fit/head.py` | Pinball der zwei Abstände. |
-| `fit/loss.py` | Die zwei Terme. Der Pinball formt den Coder nicht allein. |
-| `fit/project.py` | Eine Schicht auf die Kennung des Prototyps. Der Coder steht in diesem Schritt. Der Fehler wird nicht gelernt. |
 | `fit/stand.py` | Eine Gewichtsmenge. Fittet auf den Lernstunden und friert ein. |
-| `width/model.py` | Der Aufruf der Weite. Merkmale hinein, ein Modell heraus, das ohne die Lernzeilen einen Quantilwert je Abstand nennt. |
-| `width/catboost.py` | Der Körper. Einzige Datei, die CatBoost importiert. |
-| `width/linear.py` | Der andere Körper aus `MESSUNGEN.md`. Liegt erst, wenn die Zeile läuft. |
-| `width/offset.py` | Der Aufschlag. Einzige Datei, die MAPIE importiert. Lenkstunden, dann eingefroren. Kein Nachziehen. |
-| `proto/assign.py` | Vektoren hinein, eine Kennung hinaus. Einzige Datei, die sklearn importiert. |
-| `exam/score.py` | Lädt nur eingefrorene Gewichte. Pinball je Symbol, dann ungewichtet. Behält oder verwirft. |
-| `exam/report.py` | Schnitte, Tor je Zeile, Fehler je Nachbarschaft. Die Meldung an das nächste Schreiben. Behält nicht. |
-| `write/spec.py` | Liest beide Speicher. Gibt einen Spec zurück. Liest die nächste Kerze nicht. |
-| `store.py` | Die zwei Speicher. Bestandene und verworfene Specs, Gewichte, Fehler, Schnitte. |
+| `row/model.py` | Die volle Zeile. Einzige Datei, die CatBoost importiert. Median, und der offene Start 0,8. |
+| `exam/score.py` | Pinball je Symbol. Behält nur, wenn jedes Symbol unter seiner eigenen Basis liegt. |
 | `record/log.py` | Je Teil, was er gelesen und zurückgegeben hat. |
 | `run.py` | Schreiben, fitten, wählen, prüfen, in dieser Folge. |
 | `search/need.py` | Gebraucht. Streicht Stücke und fittet gedeckelte Teilmengen neu. Ruft den Fit. Behält nicht. Die Datei liegt mit Schritt 5. |

@@ -20,7 +20,7 @@ Die Zahl ist je Zeile eine. Dieselbe Zahl auf beiden Armen. Eine zweite Zahl, di
 
 **Affine Streckung.** Mit gelernter affiner Skala je Kanal gegen ohne. Der Maßstab bleibt eine eigene Zahl im Kopf, die Rückrechnung bleibt. Zahl: derselbe Pinball. Startarm ist ohne.
 
-**Weite.** CatBoost-Quantil gegen eine lineare Pinball-Schicht. Beide sehen dieselben eingefrorenen Merkmale, beide bekommen danach denselben MAPIE-Aufschlag. Zahl: Pinball des oberen Quantils auf den Lenkstunden. Die späteren Stunden lesen die Deckung einmal und wählen nicht neu. Startarm ist CatBoost.
+**Weite.** CatBoost-Quantil gegen eine lineare Pinball-Schicht. Beide sehen dieselbe volle Zeile. Zahl: Pinball der einseitigen Höhe. Die späteren Stunden lesen die Deckung einmal und wählen nicht neu. Startarm ist CatBoost. Die Zeile beginnt, wenn der Median je Symbol behält.
 
 **Quantil der Weite.** 0,8 gegen 0,9. Zahl: Abstand der Deckung auf den Lenkstunden zum genannten Quantil. Die späteren Stunden lesen die Deckung einmal und wählen nicht neu. Startarm ist 0,8. Die Zeile beginnt, wenn die Weite einen Kopf hat.
 

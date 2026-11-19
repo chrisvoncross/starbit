@@ -36,8 +36,6 @@ nova = [
     "pylance>=0.20",
     "boto3>=1.35",
     "catboost>=1.2.7",
-    "scikit-learn>=1.5",
-    "mapie>=1.2",
     "xlstm==2.0.6",
     "mlstm_kernels==2.0.6",
 ]
