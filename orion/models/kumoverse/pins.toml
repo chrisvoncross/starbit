@@ -1,0 +1,44 @@
+# The owned copy. An update fetches the named remote and moves the commit.
+# Our adapters do not live inside these trees.
+
+[structured-data-models]
+url = "https://github.com/NVIDIA/structured-data-models.git"
+commit = "88e19a1ba4ac32e403a852a9a0543dbdbd3aee98"
+path = "mirrors/structured-data-models"
+serves = ["tabular", "relational"]
+
+[kumo-ts]
+url = "https://github.com/NVIDIA/Kumo-TS.git"
+commit = "ad459475d1302fc8365e7117e39837a8ecb6a7e3"
+path = "mirrors/Kumo-TS"
+serves = ["forecast", "anomaly"]
+
+[kumo-engine]
+url = "https://github.com/NVIDIA/kumo-engine.git"
+commit = "98fd34516aa2d7d4ffcac35e914cb08131358f43"
+path = "mirrors/kumo-engine"
+serves = ["train"]
+
+[weights.tabular]
+repo = "nvidia/Kumo-Tabular"
+revision = "v1.0.1"
+sha = "3c3e10bbdb590ace29e7026847f92db3c603096d"
+path = "weights/published/tabular"
+
+[weights.relational]
+repo = "nvidia/Kumo-Relational"
+revision = "v1.0.1"
+sha = "2bd603d3d8f25f67a7aaa8579908595e20567e22"
+path = "weights/published/relational"
+
+[weights.forecast]
+repo = "nvidia/Kumo-Forecast"
+revision = "402caa11b7ff585141e912c6743026141f648892"
+sha = "402caa11b7ff585141e912c6743026141f648892"
+path = "weights/published/forecast"
+
+[weights.anomaly]
+repo = "nvidia/Kumo-Anomaly"
+revision = "369ccba38a105736c6c9e4b5788a330c7e22112e"
+sha = "369ccba38a105736c6c9e4b5788a330c7e22112e"
+path = "weights/published/anomaly"

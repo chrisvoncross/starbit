@@ -1,0 +1,3 @@
+`published/` ist die NVIDIA-Veröffentlichung. `trained/<urteil>/` ist ein eigener Lauf, der Dateiname nennt den Schnitt. Ein Update ersetzt `published/` und beschreibt `trained/` nicht. Beides gehört nicht ins Git.
+
+Die Workspace-Quota hat die Dateien nicht getragen. Die Bytes liegen auf der lokalen Platte unter `/var/kumoverse-weights`, die Ordner hier sind Verweise dorthin. Die Bibliothek liest Tabular und Relational aus dem Hugging-Face-Cache zur Revision `v1.0.1`. `published/` ist die Kopie, die bleibt, wenn der Cache und Hugging Face weg sind. Die lokale Platte ist nicht das Repo. Ein Kopieren von `/var/kumoverse-weights` und `mirrors/` an einen Ort, den wir halten, ist die Sicherung.
