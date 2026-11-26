@@ -11,7 +11,7 @@ import numpy as np
 
 from orion.models.forecasting.catboost.data.label import widths
 from orion.models.forecasting.catboost.spec import LOOKBACK, TICK
-from orion.ingress.read.lanes import FEATURE_COLUMNS, FEATURE_DIM
+from orion.ingress.nebula.read.lanes import FEATURE_COLUMNS, FEATURE_DIM
 
 _PRICE = np.asarray(
     [

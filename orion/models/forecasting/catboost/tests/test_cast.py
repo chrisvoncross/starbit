@@ -14,9 +14,9 @@ from orion.models.forecasting.catboost.data.split import LEARN, SELECT, assign, 
 from orion.models.forecasting.catboost.data.store import Tape
 from orion.models.forecasting.catboost.fit.score import baseline, coverage, pinball
 from orion.models.forecasting.catboost.spec import TICK
-from orion.ingress import Feed, Stream
-from orion.ingress.read.lanes import FEATURE_COLUMNS
-from orion.ingress.tests.tables import STEP, moving, table
+from orion.ingress.nebula import Feed, Stream
+from orion.ingress.nebula.read.lanes import FEATURE_COLUMNS
+from orion.ingress.nebula.tests.tables import STEP, moving, table
 
 
 def test_widths_are_ticks_from_the_close():

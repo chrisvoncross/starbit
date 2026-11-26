@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import json
 
-from orion.ingress import Feed, Stream
-from orion.ingress.logger import Log
-from orion.ingress.read.lanes import FEATURE_DIM
-from orion.ingress.tests.tables import STEP, moving, raises, reader, table, wait
+from orion.ingress.nebula import Feed, Stream
+from orion.ingress.nebula.logger import Log
+from orion.ingress.nebula.read.lanes import FEATURE_DIM
+from orion.ingress.nebula.tests.tables import STEP, moving, raises, reader, table, wait
 
 
 def _lines(path):

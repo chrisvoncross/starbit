@@ -9,7 +9,7 @@ import os
 import tomllib
 from pathlib import Path
 
-from orion.ingress.read.frame import read_hour
+from orion.ingress.nebula.read.frame import read_hour
 
 ROOT = Path(__file__).resolve().parents[4]
 
@@ -40,8 +40,8 @@ def open_hour(token: str):
 def symbols_of(token: str):
     """Symbol ids in one sealed hour. The feature rows are not read."""
 
-    from orion.ingress.read.decode import ints
-    from orion.ingress.read.lake import open_lance
+    from orion.ingress.nebula.read.decode import ints
+    from orion.ingress.nebula.read.lake import open_lance
 
     dataset = open_lance(hour_uri(token))
     table = dataset.to_table(columns=["symbol"])

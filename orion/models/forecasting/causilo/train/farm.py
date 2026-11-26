@@ -17,9 +17,9 @@ os.environ.setdefault("TORCH_HOME", "/workspace/.cache/torch")
 
 import numpy as np
 
-from orion.ingress.read.exclude import TickRule, hour_spans
-from orion.ingress.read.frame import hour_frames, read_hour
-from orion.ingress.read.lanes import FEATURE_COLUMNS, FEATURE_DIM
+from orion.ingress.nebula.read.exclude import TickRule, hour_spans
+from orion.ingress.nebula.read.frame import hour_frames, read_hour
+from orion.ingress.nebula.read.lanes import FEATURE_COLUMNS, FEATURE_DIM
 from orion.models.forecasting.causilo.train.scale import apply, audit, fit_paths, load_scaler, save_scaler
 from orion.models.forecasting.causilo.train.step import _write, run_step
 
@@ -44,7 +44,7 @@ _PRICE = np.asarray(
 def _hours() -> tuple[list[str], list[str]]:
     import boto3
 
-    from orion.ingress.read.lake import enumerate_partitions
+    from orion.ingress.nebula.read.lake import enumerate_partitions
     from orion.models.forecasting.catboost.lake import dotenv
 
     dotenv()

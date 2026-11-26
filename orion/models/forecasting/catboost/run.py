@@ -26,7 +26,7 @@ from orion.models.forecasting.catboost.data.store import Tape
 from orion.models.forecasting.catboost.fit.model import RangeModel, load_model, save_model
 from orion.models.forecasting.catboost.fit.score import baseline, coverage, pinball
 from orion.models.forecasting.catboost.spec import EXAM_FROM, LEARNING_RATE, LOOKBACK, QUANTILES, SEED, TICK
-from orion.ingress import Feed, Log, Stream
+from orion.ingress.nebula import Feed, Log, Stream
 
 _BLOCK = 8192
 
@@ -250,7 +250,7 @@ def _only(read: Callable, symbols: tuple[int, ...]) -> Callable:
             return table
         import pyarrow as pa
 
-        from orion.ingress.read.decode import ints
+        from orion.ingress.nebula.read.decode import ints
 
         keep = np.isin(ints(table.column("symbol"), "symbol"), np.asarray(wanted, dtype=np.int64))
         return table.filter(pa.array(keep))

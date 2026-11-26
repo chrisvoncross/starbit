@@ -17,8 +17,8 @@ os.environ.setdefault("TABPFN_MODEL_CACHE_DIR", "/workspace/.cache/tabpfn")
 
 import numpy as np
 
-from orion.ingress.read.frame import hour_frames, read_hour
-from orion.ingress.read.lanes import FEATURE_COLUMNS, FEATURE_DIM
+from orion.ingress.nebula.read.frame import hour_frames, read_hour
+from orion.ingress.nebula.read.lanes import FEATURE_COLUMNS, FEATURE_DIM
 from orion.models.forecasting.catboost.lake import dotenv, hour_uri
 from orion.models.forecasting.tape import (
     BTC_SYMBOL_IDX,

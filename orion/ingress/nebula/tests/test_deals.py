@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pyarrow as pa
 
-from orion.ingress.read.deals import DealStream, hour_bounds, open_deals, slice_hour
-from orion.ingress.read.stream import FeedError
-from orion.ingress.tests.tables import raises
+from orion.ingress.nebula.read.deals import DealStream, hour_bounds, open_deals, slice_hour
+from orion.ingress.nebula.read.stream import FeedError
+from orion.ingress.nebula.tests.tables import raises
 
 HOUR = "2026-10-06T09"
 NEXT = "2026-10-06T10"

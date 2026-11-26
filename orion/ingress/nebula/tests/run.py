@@ -1,4 +1,4 @@
-"""Run the tests without pytest: ``python -m orion.ingress.tests.run``."""
+"""Run the tests without pytest: ``python -m orion.ingress.nebula.tests.run``."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ def main() -> int:
     here = Path(__file__).parent
     passed, failed = 0, 0
     for path in sorted(here.glob("test_*.py")):
-        module = importlib.import_module(f"orion.ingress.tests.{path.stem}")
+        module = importlib.import_module(f"orion.ingress.nebula.tests.{path.stem}")
         for name, test in inspect.getmembers(module, inspect.isfunction):
             if not name.startswith("test_") or test.__module__ != module.__name__:
                 continue

@@ -16,9 +16,9 @@ from pathlib import Path
 
 import numpy as np
 
-from orion.ingress.feed.cursor import Resume
-from orion.ingress.feed.ring import RingSnapshot, Seam
-from orion.ingress.read.exclude import TickState
+from orion.ingress.nebula.feed.cursor import Resume
+from orion.ingress.nebula.feed.ring import RingSnapshot, Seam
+from orion.ingress.nebula.read.exclude import TickState
 
 LATEST = "latest"
 

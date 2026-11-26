@@ -9,11 +9,11 @@ from pathlib import Path
 import numpy as np
 import pyarrow as pa
 
-from orion.ingress.read.decode import DecodeError, ints, numbers
-from orion.ingress.read.frame import HourError, expand_features, hour_frames, read_hour
-from orion.ingress.read.lake import LakeError, enumerate_partitions, list_sealed_hours, open_lance
-from orion.ingress.read.lanes import FEATURE_DIM, GROUP_SLICES
-from orion.ingress.tests.tables import BASE, STEP, flat, raises, table
+from orion.ingress.nebula.read.decode import DecodeError, ints, numbers
+from orion.ingress.nebula.read.frame import HourError, expand_features, hour_frames, read_hour
+from orion.ingress.nebula.read.lake import LakeError, enumerate_partitions, list_sealed_hours, open_lance
+from orion.ingress.nebula.read.lanes import FEATURE_DIM, GROUP_SLICES
+from orion.ingress.nebula.tests.tables import BASE, STEP, flat, raises, table
 
 _ROOT = Path(__file__).resolve().parents[1]
 
@@ -148,7 +148,7 @@ def test_read_hour_asks_only_for_the_columns_it_uses():
 
 
 def test_read_hour_drops_a_leaked_symbol_before_feature_vec():
-    from orion.ingress.read import frame as frame_mod
+    from orion.ingress.nebula.read import frame as frame_mod
 
     stored = table([flat(2, 0), flat(9, 0)])
 

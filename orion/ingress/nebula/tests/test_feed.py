@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from orion.ingress import Feed, Stream
-from orion.ingress.read.stream import FeedError
-from orion.ingress.tests.tables import BASE, STEP, flat, moving, raises, reader, table
+from orion.ingress.nebula import Feed, Stream
+from orion.ingress.nebula.read.stream import FeedError
+from orion.ingress.nebula.tests.tables import BASE, STEP, flat, moving, raises, reader, table
 
 HOUR = 3_600_000
 
@@ -254,7 +254,7 @@ def test_resume_does_not_double_count_the_index_hour():
 
 
 def test_a_wrapped_ring_snapshots_the_logical_window_and_restores_it():
-    from orion.ingress.feed.ring import Ring
+    from orion.ingress.nebula.feed.ring import Ring
 
     ring = Ring(4, width=1)
     for value in range(6):
@@ -284,7 +284,7 @@ def test_a_wrapped_ring_snapshots_the_logical_window_and_restores_it():
 
 
 def test_an_auxiliary_ring_stays_with_the_feature_slots():
-    from orion.ingress.feed.ring import Ring
+    from orion.ingress.nebula.feed.ring import Ring
 
     ring = Ring(4, width=1, aux=1)
     for value in range(6):
@@ -352,8 +352,8 @@ def test_the_auxiliary_window_excludes_the_labeled_candle():
 
 
 def test_mark_can_read_the_prefetched_hour_without_writing_the_ring():
-    from orion.ingress.read import frame as frame_mod
-    from orion.ingress.read.frame import hour_frames
+    from orion.ingress.nebula.read import frame as frame_mod
+    from orion.ingress.nebula.read.frame import hour_frames
 
     h1_rows = [
         moving(2, HOUR, 0),
@@ -618,7 +618,7 @@ def test_resume_with_aux_rebuilds_the_same_window():
 
 
 def test_collate_keeps_hours_in_order_and_shuffles_inside_the_hour():
-    from orion.ingress.feed.batch import Row, collate
+    from orion.ingress.nebula.feed.batch import Row, collate
 
     def row(hour, symbol, stamp):
         return Row(
@@ -729,7 +729,7 @@ def test_a_tick_hidden_symbol_is_not_logged_as_absent():
 def test_a_middle_holdout_gap_names_the_holdout(tmp_path):
     import json
 
-    from orion.ingress.logger import Log
+    from orion.ingress.nebula.logger import Log
 
     path = tmp_path / "ingress.jsonl"
     log = Log(path)
@@ -756,7 +756,7 @@ def test_a_middle_holdout_gap_names_the_holdout(tmp_path):
 def test_a_trailing_holdout_drops_the_waiting_row(tmp_path):
     import json
 
-    from orion.ingress.logger import Log
+    from orion.ingress.nebula.logger import Log
 
     path = tmp_path / "ingress.jsonl"
     log = Log(path)

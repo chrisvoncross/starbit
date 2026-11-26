@@ -1,4 +1,4 @@
-# orion/ingress — Bauart
+# orion/ingress/nebula — Bauart
 
 Dies ist der Bauplan des kompletten Trainingsstroms. Der Ordner liefert einen Strom aus versiegelten Stunden und einen Feed, der daraus Batches macht. Er trainiert nicht. Er skaliert nicht. Er importiert den Rest des Repos nicht. Die beiden alten Datenordner sind gelöscht. Was von ihrem Verhalten hier gilt, steht unten.
 

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from orion.ingress.read.lanes import FEATURE_DIM
+from orion.ingress.nebula.read.lanes import FEATURE_DIM
 
 _COLUMNS = (
     ("features", np.dtype(np.float64), FEATURE_DIM),

@@ -27,7 +27,7 @@ Der Coder ist bei kurzem X eine kurze Abbildung. Bei langem X ist er ein Zustand
 
 Am Schluss sind die geschlossenen Kerzen dieses Symbols bis zu diesem Schluss schon zu, in Zeitfolge (`zielbild.md`). Dazu die Trades bis zu diesem Schluss. Die nächste Kerze und ihre Trades sind die Antwort und gehen nicht hinein.
 
-Das Fenster ist der Ring dieses Symbols (`orion/ingress`). Die Stunde ist die Datei. Der Ring überlebt sie. Liegt die nächste Kerze genau eine Kerze später, bleibt die Folge über diese Grenze ganz. Eine fehlende Kerze bleibt ein leerer Platz. Ein Loch, eine leere Stunde, ein Holdout oder ein Abstand, der kein Vielfaches der Kerze ist, reißt die Folge an dieser Stelle ab. Der Fit liest dieses Fenster. Das Stundentoken ist kein Merkmal.
+Das Fenster ist der Ring dieses Symbols (`orion/ingress/nebula`). Die Stunde ist die Datei. Der Ring überlebt sie. Liegt die nächste Kerze genau eine Kerze später, bleibt die Folge über diese Grenze ganz. Eine fehlende Kerze bleibt ein leerer Platz. Ein Loch, eine leere Stunde, ein Holdout oder ein Abstand, der kein Vielfaches der Kerze ist, reißt die Folge an dieser Stelle ab. Der Fit liest dieses Fenster. Das Stundentoken ist kein Merkmal.
 
 Die erste Rechnung sieht jede Spalte der einen geschlossenen Kerze. Ein Fenster über mehrere Kerzen und eine Auswahl von Spalten kommen erst, wenn diese Zeile auf den späteren Stunden unter der blinden Schätzung liegt. Die Ausgabe bleibt die zwei Abstände.
 

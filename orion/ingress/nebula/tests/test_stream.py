@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import numpy as np
 
-from orion.ingress import Stream
-from orion.ingress.read.frame import HourError
-from orion.ingress.read.lanes import FEATURE_DIM, GROUP_SLICES
-from orion.ingress.read.stream import FeedError
-from orion.ingress.tests.tables import BASE, STEP, flat, moving, raises, reader, table, wait
+from orion.ingress.nebula import Stream
+from orion.ingress.nebula.read.frame import HourError
+from orion.ingress.nebula.read.lanes import FEATURE_DIM, GROUP_SLICES
+from orion.ingress.nebula.read.stream import FeedError
+from orion.ingress.nebula.tests.tables import BASE, STEP, flat, moving, raises, reader, table, wait
 
 _SINCE = GROUP_SLICES["awareness"][0]
 
@@ -64,7 +64,7 @@ def test_one_prefetch_only():
 
 
 def test_ahead_is_the_one_prefetched_file():
-    from orion.ingress.read.frame import hour_frames
+    from orion.ingress.nebula.read.frame import hour_frames
 
     tokens = ("h0", "h1", "h2")
     tables = {token: _quiet(index) for index, token in enumerate(tokens)}
@@ -344,7 +344,7 @@ def test_the_tick_rule_hides_a_symbol_and_can_bring_it_back():
 
 
 def test_a_hidden_symbol_is_not_decoded_and_its_trade_clock_still_moves():
-    from orion.ingress.read import frame as frame_mod
+    from orion.ingress.nebula.read import frame as frame_mod
 
     tokens = ("h0", "h1")
     tables = {"h0": _quiet(0), "h1": _traded(1)}
@@ -393,7 +393,7 @@ def test_a_symbol_excluded_at_start_stays_out_and_is_not_judged():
 def test_a_null_price_is_left_out_of_the_tick_span():
     import pyarrow as pa
 
-    from orion.ingress.read.exclude import TickRule
+    from orion.ingress.nebula.read.exclude import TickRule
 
     price = BASE
     other = BASE + 10_000

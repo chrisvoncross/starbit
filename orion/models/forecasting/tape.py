@@ -284,7 +284,7 @@ def _deals(day: str, start: int, end: int) -> tuple[np.ndarray, np.ndarray, np.n
     import pyarrow as pa
     import pyarrow.compute as pc
 
-    from orion.ingress.read.lake import open_lance
+    from orion.ingress.nebula.read.lake import open_lance
 
     load_env()
     bucket = os.environ["R2_BUCKET_NAME"]

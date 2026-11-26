@@ -24,7 +24,7 @@ Der Name ist der falsche. Eine Tür erklärt nicht, was der Ordner tut. Er tut e
 
 Zwei Teile gehören nicht in Ingress. `feature_scales` rechnet eine Skala. Ingress skaliert nicht. Die Formel bleibt beim Modell. `symbol_hours` gibt jede Stunde einzeln ab und benutzt den Ring nicht. Das ist kein durchgehendes Bild.
 
-Der Rest, `hours_of`, `hour_uri`, `open_hour`, `Walk` und `batches`, ist der fehlende Aufruf. Er gehört nach `orion/ingress/span/`. Span, weil es die Spanne der Stunden ist, nicht ein Modell. Dieser Bau zieht ihn nicht um. Cast öffnet `Stream` und `Feed` selbst, mit `lookback` 1. Wenn `span` da ist, bleibt von diesem Öffnen der Aufruf.
+Der Rest, `hours_of`, `hour_uri`, `open_hour`, `Walk` und `batches`, ist der fehlende Aufruf. Er gehört nach `orion/ingress/nebula/span/`. Span, weil es die Spanne der Stunden ist, nicht ein Modell. Dieser Bau zieht ihn nicht um. Cast öffnet `Stream` und `Feed` selbst, mit `lookback` 1. Wenn `span` da ist, bleibt von diesem Öffnen der Aufruf.
 
 ## Eine Spanne
 
