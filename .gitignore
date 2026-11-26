@@ -24,5 +24,7 @@ __pycache__/
 pid
 btc_usdt_deals_hour.tar.gz
 orion/models/kumoverse/mirrors/
+.venv-kumoverse/
+orion/models/kumoverse/wheels/
 orion/models/kumoverse/weights/**
 !orion/models/kumoverse/weights/README.md

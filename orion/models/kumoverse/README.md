@@ -30,8 +30,30 @@ Die Quellen liegen auf dieser Maschine. Git führt sie nicht. NVIDIA kann die Re
 | Relational | derselbe Spiegel | `published/relational`, Revision `v1.0.1` |
 | Forecast | `mirrors/Kumo-TS/Kumo-Forecast` | `published/forecast`, Checkpoint `run8_best_model_cr.pt` |
 | Anomaly | `mirrors/Kumo-TS/Kumo-Anomaly` | `published/anomaly`, Datei `final_model.pth` |
+| Forecast-Backbone | lädt Forecast selbst | `published/forecast-backbone`, `AutonLab/MOMENT-1-large` |
+| Relational-Sampler | `pyg-lib` | `wheels/`, eine Datei je Torch- und CUDA-Build |
 
-`weights/published` und `weights/trained` zeigen auf `/var/kumoverse-weights/published` und `/var/kumoverse-weights/trained`. Die Workspace-Quota hat die Bytes nicht gefasst. `mirrors/kumo-engine` ist der Trainer, kein fünftes Urteil. Die Adapter `tabular/`, `relational/`, `forecast/`, `anomaly/` ändern den NVIDIA-Baum nicht. Die Pins stehen in `pins.toml`.
+`weights/published` und `weights/trained` zeigen auf `/var/kumoverse-weights/published` und `/var/kumoverse-weights/trained`. Die Workspace-Quota hat die Bytes nicht gefasst. `/var` ist das Overlay des Containers. Ein neuer Pod hat es nicht. Gesichert ist der Stand erst, wenn `/var/kumoverse-weights` an einem Ort liegt, den wir halten. Forecast liest das Backbone aus dem Hugging-Face-Cache `/var/hf-cache/hub`. `published/forecast-backbone` ist die Kopie, aus der dieser Cache neu gelegt wird.
+
+## Installieren
+
+Das Image ist `vishva123/cuda-12.6-pytorch-2.11-runpod`, mit Python 3.12 und torch `2.11.0+cu126`. Es trägt auch xLSTM. Torch wird nicht installiert. Die Pakete stehen im Extra `kumoverse` der `pyproject.toml` im Root, mit Begründung der Abweichungen von NVIDIAs Pins. Der NVIDIA-Code wird nicht installiert, er liegt auf `PYTHONPATH`.
+
+Das Python des Images ist extern verwaltet. `pyg-lib` liegt deshalb in einer Umgebung, die Torch aus dem Image erbt:
+
+```bash
+uv venv --system-site-packages --python /usr/bin/python3 .venv-kumoverse
+uv pip install --python .venv-kumoverse/bin/python --no-deps orion/models/kumoverse/wheels/pyg_lib-0.7.0+pt211cu126-*.whl
+```
+
+Der Lauf:
+
+```bash
+PYTHONPATH=$PWD:$PWD/orion/models/kumoverse/mirrors/structured-data-models HF_HUB_OFFLINE=1 HF_HUB_CACHE=/var/hf-cache/hub \
+  .venv-kumoverse/bin/python -u -m orion.models.kumoverse.run.first
+```
+
+Ein anderes Torch braucht ein anderes `pyg-lib`-Wheel. Der Index steht in `pins.toml`. `mirrors/kumo-engine` ist der Trainer, kein fünftes Urteil. Die Adapter `tabular/`, `relational/`, `forecast/`, `anomaly/` ändern den NVIDIA-Baum nicht. Die Pins stehen in `pins.toml`.
 
 `published/` ist der Pin und wird bei einem Update ersetzt. `trained/<urteil>/` nimmt ein eigenes Training auf. Der Dateiname nennt den Schnitt der Daten. `trained/` ist leer.
 

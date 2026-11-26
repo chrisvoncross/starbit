@@ -43,6 +43,38 @@ nova = [
 xgboost = [
     "xgboost>=3",
 ]
+# Kumoverse. The four Kumo models, their adapters, and the stacker after them.
+# Torch stays off this list. The image supplies 2.11.0+cu126, and pip would replace it.
+# The NVIDIA code is not installed. It is on PYTHONPATH from orion/models/kumoverse/mirrors:
+# structured-data-models for Tabular and Relational, Kumo-TS/Kumo-Forecast and Kumo-TS/Kumo-Anomaly in their own processes.
+# Kumo-Anomaly asks numpy<2, pandas<3, huggingface_hub<1. On 2026-11-19 it ran on numpy 2.4.3, pandas 3.1.1, huggingface_hub 2.4.0.
+# Those caps are not copied here. pip would downgrade the image.
+# Kumo-Forecast imports datasetsforecast at module level. The adapter stubs it. It is not installed.
+# pyg-lib is the relational sampler. Its wheel matches one torch and one CUDA build:
+#   pip install --no-deps "pyg-lib==0.7.0+pt211cu126" -f https://data.pyg.org/whl/torch-2.11.0+cu126.html
+# The image Python is externally managed. pyg-lib lives in .venv-kumoverse, made with --system-site-packages so torch stays the image's.
+# cuDF and cugraph are optional. Without them the relational join and the sampler run on CPU.
+# lightgbm is a stacker candidate. It is listed now and used when stack/ is built.
+kumoverse = [
+    "numpy>=1.26",
+    "pyarrow>=18,<20",
+    "pylance>=0.20",
+    "boto3>=1.35",
+    "pandas>=2.1",
+    "scikit-learn>=1.1",
+    "scipy>=1.9",
+    "pyyaml>=6,<7",
+    "tqdm>=4.65",
+    "psutil>=5.8",
+    "joblib>=1.5",
+    "huggingface_hub>=0.23",
+    "safetensors",
+    "typing_extensions",
+    "transformers>=4.36",
+    "matplotlib>=3.8",
+    "pyg-lib==0.7.0; sys_platform == 'linux'",
+    "lightgbm>=4.5",
+]
 horizon = [
     "fastapi",
     "uvicorn[standard]",
