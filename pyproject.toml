@@ -39,6 +39,17 @@ nova = [
     "xlstm==2.0.6",
     "mlstm_kernels==2.0.6",
 ]
+# Helios, asof and Cosmo: the event band, its log, and the model on the log.
+# PyArrow is pinned to the major that was imported, 26.0.1. asof rests on a stable sort_indices, read and tested at 26.0.1.
+# Nothing here was run at 18 or 19. The orion extra still names pyarrow>=18,<20 for the sealed hours, so the two do not install together.
+# PyIceberg stands in orion/ingress/helios/pin.py only. 0.12.0 is the version that was imported.
+# Torch stays off this list. The image supplies the wheel, and pip would replace it.
+# The tests need pytest. test_pin.py builds its table through PyIceberg's in-memory catalog, which needs sqlalchemy. Neither is listed.
+cosmo = [
+    "numpy>=1.26",
+    "pyarrow>=26,<27",
+    "pyiceberg==0.12.0",
+]
 # Same label as cast, XGBoost's own quantile booster. Numpy comes from the orion extra.
 xgboost = [
     "xgboost>=3",
