@@ -73,6 +73,16 @@ Erst wenn dieser Lauf eine Zahl hat, bewegen unsere Lernstunden Gewichte. Das Er
 
 Die späteren Stunden werden einmal gelesen. Sie speichern kein `best`. Ein Gleichstand behält nicht. Behalten gilt nur, wenn jedes Symbol streng unter seiner eigenen Basis aus den Lernstunden liegt.
 
+## Zeit
+
+Die Hürde bis die Maker-Order liegt gehört zur Prüfung. Ingress rechnet sie nicht um und speichert sie nicht.
+
+110 bis 130 ms ist keine Messung in den Learnings. Es ist die genannte technische Hürde für das Legen der Order. `orion/docs/learnings/candle-extreme-gate.md` zählt, ob Hoch oder Tief 120, 150 oder 300 ms nach Kerzenbeginn schon gedruckt sind. Die Datei sagt, das sei keine Order.
+
+Gemessen am 2026-11-26 gegen 17:50 UTC auf eu-cz-1, Uhr der Börse gegen Uhr der Börse, `recv_ms` draußen: ein Deal ist beim Absenden im Median 3 ms nach `cts` gestempelt, das inkrementelle Buch 8 ms. Die bis zu 200 ms, die eine Buchänderung auf den nächsten Push wartet, stehen in `ts − cts` nicht. Tokio verkürzt den Weg. Den Push-Takt und die Hürde der Order verkürzt es nicht.
+
+Der Zeitraum der Prüfung beginnt, wenn die Order liegen kann. Die Hürde ist ein Parameter dieses Zeitraums, kein Raster der Daten.
+
 ## Prüfung
 
 Der Score des Laufs ist der Pinball bei 0,5 jedes Abstands. Ein kleinerer Pinball ist keine Order und kein Fill. Die Begründung des Medians gegen den Mittelwert, der Ausschluss von 0,8 und der CRPS stehen in `ARCHITECTURE.md` als Meinung, nicht als Gesetz.
