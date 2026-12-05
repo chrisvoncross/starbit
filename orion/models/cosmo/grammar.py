@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-GRIPS = ("plus", "distance", "product", "book", "relation", "time", "count", "sum", "extreme", "not", "gate")
+GRIPS = ("plus", "distance", "product", "book", "relation", "time", "count", "sum", "extreme", "first", "log", "not", "gate", "size")
 STREAMS = ("depth", "deal", "ticker", "fair", "index", "funding", "turn", "origin", "scale")
 _WORDS = ("difference", "ratio", "above", "below")
 
@@ -19,6 +19,14 @@ class Term:
             if len(self.args) != 1 or self.args[0] not in STREAMS:
                 raise ValueError("not a stream")
             return
+        if self.grip in abbreviations():
+            if self.args:
+                raise ValueError("an abbreviation takes nothing")
+            return
+        if self.grip in bodies():
+            if not _terms(self.args, 1):
+                raise ValueError("a body takes one sentence")
+            return
         if self.grip not in GRIPS:
             raise ValueError("not a grip")
         if self.grip == "book":
@@ -29,9 +37,13 @@ class Term:
             if not _terms(self.args, 2):
                 raise ValueError("two sentences")
             return
-        if self.grip == "not":
+        if self.grip in ("not", "log"):
             if not _terms(self.args, 1):
-                raise ValueError("not takes one sentence")
+                raise ValueError("one sentence")
+            return
+        if self.grip == "size":
+            if not _terms(self.args, 1) or self.args[0].grip != "leaf":
+                raise ValueError("size is the quantity of one stream")
             return
         if self.grip == "time":
             if len(self.args) not in (1, 2) or not _terms(self.args, len(self.args)):
@@ -41,9 +53,9 @@ class Term:
             if len(self.args) != 3 or not _terms(self.args[:2], 2) or self.args[2] not in ("difference", "ratio"):
                 raise ValueError("a relation is a difference or a ratio")
             return
-        if self.grip == "sum":
+        if self.grip in ("sum", "first"):
             if len(self.args) != 2 or not _terms(self.args, 2) or self.args[1].grip != "time":
-                raise ValueError("a sum needs a clock")
+                raise ValueError("a clock")
             return
         if self.grip in ("count", "extreme"):
             if not _terms((self.args[0],), 1) or len(self.args) != 3 or self.args[1] not in ("above", "below"):
@@ -95,6 +107,8 @@ def _parse(text: str, pos: int) -> tuple[Term, int]:
         return Term("book"), pos
     if name in STREAMS:
         return Term("leaf", (name,)), pos
+    if name in abbreviations():
+        return Term(name), pos
     raise ValueError("a reading name is a sentence")
 
 
@@ -112,3 +126,278 @@ def _word(text: str, pos: int) -> tuple[str, int]:
     if pos == start:
         raise ValueError("a reading name is a sentence")
     return text[start:pos], pos
+
+
+ASK = "ask"
+TIME1 = "time1"
+TIME2 = "time2"
+DEPTH = 4
+_ABBREV: dict[str, str] = {}
+_BODIES: dict[str, str] = {}
+
+
+def abbreviations() -> dict[str, str]:
+    return _ABBREV
+
+
+def bodies() -> dict[str, str]:
+    return _BODIES
+
+
+def admit(name: str, sentence: Term) -> None:
+    """Register an abbreviation. The name is the sentence that already ran."""
+    _claim(name)
+    if _mentions(sentence, name):
+        raise ValueError("an abbreviation does not contain its own name")
+    _ABBREV[name] = render(sentence)
+
+
+def admit_body(name: str, source: str) -> None:
+    """Register a kept body. The source is the function, not a grip by agreement."""
+    _claim(name)
+    if "def body" not in source:
+        raise ValueError("a body is a function")
+    _BODIES[name] = source
+
+
+def forget() -> None:
+    """Drop registrations. Tests use this. A run does not."""
+    _ABBREV.clear()
+    _BODIES.clear()
+
+
+def depth(node: Term) -> int:
+    """A leaf and the book are depth 0. A grip is one plus its deepest sentence.
+
+    The clock ``time(leaf)`` inside sum, count, extreme and first does not count.
+    ``size`` of a leaf is the quantity of that row and stays depth 0.
+    """
+    if node.grip in _ABBREV:
+        return depth(parse(_ABBREV[node.grip]))
+    if node.grip in _BODIES:
+        return 1 + depth(node.args[0])
+    if node.grip in ("leaf", "book"):
+        return 0
+    if node.grip == "size" and node.args[0].grip == "leaf":
+        return 0
+    if node.grip in ("sum", "count", "extreme", "first"):
+        clock = node.args[-1]
+        free = isinstance(clock, Term) and clock.grip == "time" and len(clock.args) == 1 and depth(clock.args[0]) == 0
+        body = depth(node.args[0])
+        if free:
+            return 1 + body
+        return 1 + max(body, depth(clock))
+    kids = [arg for arg in node.args if isinstance(arg, Term)]
+    if not kids:
+        return 0
+    return 1 + max(depth(kid) for kid in kids)
+
+
+def order(node: Term) -> Term:
+    """One order for plus, product and distance. The two writings are one reading."""
+    args = tuple(order(arg) if isinstance(arg, Term) else arg for arg in node.args)
+    if node.grip in ("plus", "product", "distance"):
+        args = tuple(sorted(args, key=lambda arg: render(arg) if isinstance(arg, Term) else str(arg)))
+    return Term(node.grip, args)
+
+
+def vocab() -> tuple[str, ...]:
+    """Leaves, grips, the two arities of time, and the four words. ``ask`` is not here."""
+    grips = tuple(grip for grip in GRIPS if grip != "time")
+    return STREAMS + grips + (TIME1, TIME2) + _WORDS + tuple(_ABBREV) + tuple(_BODIES)
+
+
+def tokens(node: Term) -> tuple[str, ...]:
+    """The sentence in prefix order."""
+    if node.grip in _ABBREV:
+        return (node.grip,)
+    if node.grip == "leaf":
+        return (str(node.args[0]),)
+    if node.grip == "book":
+        return ("book",)
+    if node.grip == "time":
+        head = TIME1 if len(node.args) == 1 else TIME2
+        out = [head]
+        for arg in node.args:
+            out.extend(tokens(arg))
+        return tuple(out)
+    if node.grip in ("relation",):
+        return ("relation",) + tokens(node.args[0]) + tokens(node.args[1]) + (str(node.args[2]),)
+    if node.grip in ("sum", "first"):
+        return (node.grip,) + tokens(node.args[0]) + tokens(node.args[1])
+    if node.grip in ("count", "extreme"):
+        return (node.grip,) + tokens(node.args[0]) + (str(node.args[1]),) + tokens(node.args[2])
+    if node.grip in _BODIES:
+        return (node.grip,) + tokens(node.args[0])
+    out = [node.grip]
+    for arg in node.args:
+        if isinstance(arg, Term):
+            out.extend(tokens(arg))
+        else:
+            out.append(str(arg))
+    return tuple(out)
+
+
+def allows(place: str, token: str) -> bool:
+    """A token may stand here only when the sentence can still end within depth 4."""
+    if place == "relation":
+        return token in ("difference", "ratio")
+    if place == "side":
+        return token in ("above", "below")
+    if place == "clock":
+        return token == TIME1
+    if not place.startswith("expr"):
+        return False
+    budget = int(place.removeprefix("expr"))
+    if token in STREAMS or token == "book" or token == "size":
+        return True
+    if token in _WORDS:
+        return False
+    if token in _ABBREV:
+        return depth(parse(_ABBREV[token])) <= budget
+    if token in vocab() or token in _BODIES:
+        return budget >= 1
+    return False
+
+
+def opened(place: str, token: str) -> tuple[str, ...]:
+    """The slots a legal token opens, first slot first."""
+    if place == "clock":
+        return ("expr0",)
+    if place in ("relation", "side"):
+        return ()
+    budget = int(place.removeprefix("expr"))
+    child = f"expr{budget - 1}"
+    if token in STREAMS or token == "book" or token in _ABBREV:
+        return ()
+    if token == "size":
+        return ("expr0",)
+    if token in ("not", "log", TIME1) or token in _BODIES:
+        return (child,)
+    if token in ("plus", "distance", "product", "gate", TIME2):
+        return (child, child)
+    if token == "relation":
+        return (child, child, "relation")
+    if token in ("sum", "first"):
+        return (child, "clock")
+    if token in ("count", "extreme"):
+        return (child, "side", "clock")
+    raise ValueError("not a grip")
+
+
+def mask_bits() -> list[list[list[bool]]]:
+    """Place kind by remaining depth by token. Entries live here and nowhere else."""
+    names = vocab()
+    kinds = ("expr", "relation", "side", "clock")
+    table: list[list[list[bool]]] = []
+    for kind in kinds:
+        rows = []
+        for rest in range(DEPTH + 1):
+            place = f"expr{rest}" if kind == "expr" else kind
+            if kind != "expr" and rest != 0:
+                rows.append([False] * len(names))
+                continue
+            rows.append([allows(place, token) for token in names])
+        table.append(rows)
+    return table
+
+
+def atoms() -> tuple[Term, ...]:
+    leaves = tuple(Term("leaf", (name,)) for name in STREAMS)
+    return leaves + (Term("book"),) + tuple(Term("size", (leaf,)) for leaf in leaves)
+
+
+def depth_one() -> tuple[Term, ...]:
+    """Every legal reading of depth 1, commutative doubles written once."""
+    base = atoms()
+    found: dict[str, Term] = {}
+
+    def add(node: Term) -> None:
+        if depth(node) == 1:
+            found[render(node)] = node
+
+    for left in base:
+        add(Term("not", (left,)))
+        add(Term("log", (left,)))
+        add(Term("time", (left,)))
+        for right in base:
+            add(Term("time", (left, right)))
+            add(Term("gate", (left, right)))
+            add(Term("sum", (left, Term("time", (right,)))))
+            add(Term("first", (left, Term("time", (right,)))))
+            for word in ("difference", "ratio"):
+                add(Term("relation", (left, right, word)))
+            for side in ("above", "below"):
+                add(Term("count", (left, side, Term("time", (right,)))))
+                add(Term("extreme", (left, side, Term("time", (right,)))))
+    for grip in ("plus", "product", "distance"):
+        for left in base:
+            for right in base:
+                add(order(Term(grip, (left, right))))
+    return tuple(found.values())
+
+
+def _mentions(node: Term, name: str) -> bool:
+    if node.grip == name:
+        return True
+    return any(_mentions(arg, name) for arg in node.args if isinstance(arg, Term))
+
+
+def _claim(name: str) -> None:
+    if not name.isalpha() or name in GRIPS or name in STREAMS or name in _WORDS or name in (ASK, "leaf", TIME1, TIME2):
+        raise ValueError("a grip already has a body")
+    if name in _ABBREV or name in _BODIES:
+        raise ValueError("a grip already has a body")
+
+
+def from_tokens(sequence: tuple[str, ...]) -> Term:
+    """A prefix sequence back to a sentence."""
+    node, pos = _from(sequence, 0)
+    if pos != len(sequence):
+        raise ValueError("a reading name is a sentence")
+    return node
+
+
+def _from(sequence: tuple[str, ...], pos: int) -> tuple[Term, int]:
+    token = sequence[pos]
+    pos += 1
+    if token in STREAMS:
+        return Term("leaf", (token,)), pos
+    if token == "book":
+        return Term("book"), pos
+    if token == TIME1:
+        child, pos = _from(sequence, pos)
+        return Term("time", (child,)), pos
+    if token == TIME2:
+        left, pos = _from(sequence, pos)
+        right, pos = _from(sequence, pos)
+        return Term("time", (left, right)), pos
+    if token in ("plus", "distance", "product", "gate"):
+        left, pos = _from(sequence, pos)
+        right, pos = _from(sequence, pos)
+        return Term(token, (left, right)), pos
+    if token in ("not", "log"):
+        child, pos = _from(sequence, pos)
+        return Term(token, (child,)), pos
+    if token == "size":
+        child, pos = _from(sequence, pos)
+        return Term("size", (child,)), pos
+    if token == "relation":
+        left, pos = _from(sequence, pos)
+        right, pos = _from(sequence, pos)
+        return Term("relation", (left, right, sequence[pos])), pos + 1
+    if token in ("sum", "first"):
+        body, pos = _from(sequence, pos)
+        clock, pos = _from(sequence, pos)
+        return Term(token, (body, clock)), pos
+    if token in ("count", "extreme"):
+        body, pos = _from(sequence, pos)
+        side = sequence[pos]
+        clock, pos = _from(sequence, pos + 1)
+        return Term(token, (body, side, clock)), pos
+    if token in _ABBREV:
+        return Term(token), pos
+    if token in _BODIES:
+        child, pos = _from(sequence, pos)
+        return Term(token, (child,)), pos
+    raise ValueError("not a grip")

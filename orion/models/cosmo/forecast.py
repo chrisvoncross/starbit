@@ -64,3 +64,26 @@ def _places(hidden: Tensor) -> Tensor:
     places[:, 0::2] = torch.sin(angles)
     places[:, 1::2] = torch.cos(angles)
     return places
+
+
+def pinball(pred, target):
+    """Pinball of the three levels. The rate that fits them is a start."""
+    levels = pred.new_tensor(LEVELS)
+    diff = target.unsqueeze(-1) - pred
+    return torch.maximum(levels * diff, (levels - 1) * diff).mean()
+
+
+def fit_soldier(model: Forecast, series: list[Tensor], target: list[float], steps: int = 40, lr: float = 1e-3) -> Forecast:
+    """Fit the soldier on learn-hour pictures. The step count is not a measurement."""
+    if not series:
+        raise ValueError("the soldier is fitted on the learn hours")
+    model.train()
+    opt = torch.optim.Adam(model.parameters(), lr=lr)
+    ys = torch.tensor(target, dtype=torch.float32)
+    for _ in range(steps):
+        opt.zero_grad()
+        losses = [pinball(model(values.view(1, -1))[0, -1].view(1, -1), y.view(1)) for values, y in zip(series, ys)]
+        torch.stack(losses).mean().backward()
+        opt.step()
+    model.eval()
+    return model

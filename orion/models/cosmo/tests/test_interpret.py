@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from orion.models.cosmo.grammar import parse
@@ -22,6 +24,20 @@ def test_one_sentence_is_one_number():
     assert interpret(parse("deal"), rows, 200) == 7.0
     assert interpret(parse("time(deal)"), rows, 200) == 60.0
     assert interpret(parse("plus(deal,deal)"), rows, 200) == 14.0
+
+
+def test_size_is_the_quantity_and_the_price_stays_the_price():
+    rows = [
+        depth(50, "bid", 10.0, 1.0),
+        depth(50, "ask", 12.0, 1.0),
+        Message(7, "deal", 100, 5.0, "", 2.0),
+        Message(7, "deal", 140, 7.0, "", 3.0),
+        Message(7, "deal", 160, 8.0, "", 0.0),
+    ]
+    assert interpret(parse("deal"), rows, 200) == 8.0
+    assert interpret(parse("size(deal)"), rows, 200) == 0.0
+    assert interpret(parse("sum(deal,time(book))"), rows, 200) == 20.0
+    assert interpret(parse("sum(size(deal),time(book))"), rows, 200) == 5.0
 
 
 def test_the_mid_uses_resting_prices_and_zero_removes_one_price():
@@ -82,3 +98,7 @@ def test_a_composed_sentence_is_a_series():
     assert interpret(parse("sum(distance(deal,book),time(book))"), rows, 200) == 7.0
     assert interpret(parse("extreme(distance(deal,book),above,time(book))"), rows, 200) == 5.0
     assert interpret(parse("extreme(distance(deal,book),below,time(book))"), rows, 200) == 2.0
+    assert interpret(parse("first(deal,time(book))"), rows, 200) == 6.0
+    assert interpret(parse("log(deal)"), rows, 200) == math.log(9.0)
+    negative = [deal(100, 2.0), deal(140, 5.0)]
+    assert interpret(parse("log(relation(deal,plus(deal,deal),difference))"), negative, 200) is None

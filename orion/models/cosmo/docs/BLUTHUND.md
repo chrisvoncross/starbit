@@ -1,6 +1,6 @@
 # Der Bluthund
 
-Bauplan des Spurenfinders. Kein Lauf. Gemessen ist nichts. Vom Sucher ist nichts gebaut.
+Bauplan des Spurenfinders. Auf dem See ist kein Lauf. Gemessen ist dort nichts.
 
 ## Urteil
 
@@ -84,19 +84,9 @@ Ausgeführt wird die gesetzte Lesart bei jedem `t`. Das Tor filtert jeden Punkt 
 
 Eine Rückgabe aus einer verrauschten Umgebung ist Glück (arXiv 2205.15967). Das Papier ersetzt die einzelne Rückgabe durch den Mittelwert über gelernte Gruppen ähnlicher Verläufe. Der Mittelwert aus zwei Wiederholungen ist das nicht. Was eine Wiederholung von der anderen unterscheidet, steht nicht im Code. `judge.keeps` nimmt eine Liste von Zahlen.
 
-### 5. Die Vorarbeit ist nicht gebaut
+### 5. Die Vorarbeit liegt
 
-Die Aufgaben stehen unter Ordner und Module. Gebaut ist davon nichts. Der Sucher hat heute nichts zu lesen. Es fehlen:
-
-- Das Label. Kein Modul in `cosmo` findet die bestätigte Wende.
-- Die Linie. Kein Modul passt die Quantilregression an.
-- Der Leser. Kein Modul macht aus dem Log von `asof` eine Folge von `Message`.
-- Der Schnitt. Kein Modul trennt Lern-, mittlere und letzte Stunden.
-- Die Zählung der Blicke. `judge.bar` nimmt die Zahl. Niemand führt sie.
-- Die Runde. Kein Modul verbindet Vorschlag, Ausführung, Preis, Richter und Insel.
-- Die Tiefe. `grammar.py` prüft keine Tiefe. Der Sucher muss sie in der Maske erzwingen. Am Code nachgerechnet.
-- Die Maske. `grammar.py` kennt den ganzen Satz und das Token `ask` noch nicht. Welches Token an einer offenen Stelle erlaubt ist, sagt es nicht.
-- Der Durchgang. `interpret.py` prüft und sortiert die Nachrichten bei jedem Aufruf neu, je Satz und je `t`. Die erste Spur braucht einen Durchgang, der einmal über das Band läuft und dieselbe Zahl liefert.
+`path`, `turn`, `hours`, `looks`, `line`, `sweep`, `round`, `trace` und `hound` sind gebaut. Eine gebaute Zickzack-Spur schreibt je hinterer Stunde einen Rest und hängt eine Runde an, deren Mund der Sucher ist. Der See ist nicht geöffnet. Breite, Stunde, Wiederholung, Kurve, Strahl und Fenster bleiben offen. Der Durchgang schreibt den verwendeten Wert. Er krönt ihn nicht.
 
 ### 6. Das Gedächtnis ist der schwächste Baustein
 
@@ -118,7 +108,7 @@ Drei Setzungen kommen dazu. Keine ist eine Messung.
 
 **Je Stunde.** Der Rest wird je hinterer Lernstunde geschnitten und je Stimme gezählt, wie im Check. Ein Satz bekommt einen Rest je Stunde. So stehen in der Spur verschiedene Spannen.
 
-**Die Tiefe.** Ein Blatt und das Buch haben Tiefe 0. Ein Griff hat Tiefe 1 plus die größte Tiefe seiner Sätze. Die Uhr `time(Blatt)` in Summe, Anzahl und Extrem zählt nicht mit. Ohne diese Ausnahme gäbe es die drei Griffe erst ab Tiefe 2. Die erste Spur enthielte dann kein Volumen, keinen Fluss und kein Extrem.
+**Die Tiefe.** Ein Blatt und das Buch haben Tiefe 0. Ein Griff hat Tiefe 1 plus die größte Tiefe seiner Sätze. Die Uhr `time(Blatt)` in Summe, Anzahl, Extrem und Erster zählt nicht mit. `size` eines Blattes ist die Menge derselben Zeile und bleibt Tiefe 0. Ohne diese Ausnahme gäbe es die drei Griffe erst ab Tiefe 2. Die erste Spur enthielte dann kein Volumen, keinen Fluss und kein Extrem.
 
 Nach dieser Zählung hat die Grammatik 10 Sätze der Tiefe 0 und 1220 der Tiefe 1. Ohne die Ausnahme sind es 720. Von den 1220 sind 135 Doppel der Reihenfolge bei Plus, Mal und Abstand. Gezählt aus `grammar.py`, nicht am See.
 
@@ -172,7 +162,7 @@ Der Cache hält die Schlüssel und Werte der bisherigen Blöcke. Er gilt, solang
 
 ### 3. Harte Maske
 
-Das Vokabular ist die Grammatik aus `grammar.py`: 11 Griffe, 9 Blätter, 4 Wörter. `time` hat zwei Stelligkeiten und braucht zwei Token. Der Satz steht in Vorordnung. Er endet, wenn der Baum voll ist.
+Das Vokabular ist die Grammatik aus `grammar.py`: 14 Griffe, 9 Blätter, 4 Wörter. `first` ist der erste Wert seit einer Uhr. `log` ist der natürliche Logarithmus. `size` liest die Menge eines Blattes. `time` hat zwei Stelligkeiten und braucht zwei Token. Der Satz steht in Vorordnung. Er endet, wenn der Baum voll ist.
 
 An jeder Stelle setzt die Maske jedes verbotene Token auf keine Masse. Erlaubt ist ein Token nur, wenn der Satz danach noch innerhalb der Tiefe 4 zu Ende geht. Die Maske hängt nur an der Art des offenen Platzes und an der Resttiefe. Das ist eine endliche Tabelle: Platz mal Resttiefe mal Token. Die Maske ist dieser Tensor. Seine Einträge kommen aus `grammar.py` und aus keiner zweiten Stelle. Eine Grammatik-Bibliothek für Sprachmodelle wird nicht eingebaut.
 
@@ -240,7 +230,7 @@ Eine Aufgabe je Datei. Alles liegt unter `orion/models/cosmo/`. Ein Test je Modu
 | `islands.py` | Hält Plätze, Eltern und die Erinnerung an Tote. | Nichts. |
 | `forecast.py` | Der Fußsoldat. Nennt den Preis aus dem Bild. | Nichts. |
 
-### Fehlt, vor dem Sucher
+### Vor dem Sucher
 
 | Datei | Aufgabe |
 |---|---|

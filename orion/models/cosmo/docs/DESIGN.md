@@ -40,12 +40,14 @@ Ein Satz hat eine Tiefe von höchstens 4. Mit dem Mal-Griff ist das nur die Endl
 - Zeit. Das Alter einer Nachricht bis `t`, oder welche von zwei Nachrichten zuerst da war. Nichts davon liegt nach `t`.
 - Anzahl. Wie viele Werte einer Lesart seit einem Zeitpunkt bis `t` strikt über oder unter einem Wert lagen, der damals schon bekannt war. Das sagt, dass ein Extrem da ist. Es sagt nicht, wie weit es weg liegt.
 - Summe. Die Summe der Werte einer Lesart seit einem Zeitpunkt bis `t`. Damit sind Volumen, gerichteter Fluss und die Summe der Schritte ausdrückbar.
-- Extrem. Der höchste oder tiefste Wert einer Lesart seit einem Zeitpunkt bis `t`. Der Abstand dorthin ist ein Abstand zu diesem Wert.
+- Extrem. Der höchste oder tiefste Wert einer Lesart seit einem Zeitpunkt bis `t`. Der Abstand dorthin ist ein Abstand zu diesem Wert. Der letzte Wert ist die Lesart selbst.
+- Erster. Der erste Wert einer Lesart seit einem Zeitpunkt bis `t`. Zusammen mit Extrem und dem letzten Wert ist das eine Spanne, ohne eine Kerze zu rastern.
+- Logarithmus. Der natürliche Logarithmus einer Zahl strikt über null. Null und darunter liefern keine Zahl. Ein fester Faktor ist kein Griff.
 - Eine zusammengesetzte Lesart ist eine Reihe. An jedem Augenblick, an dem eine Seite neu ist, gilt die andere Seite mit ihrem letzten bekannten Wert. So ist „einer wird kleiner, der andere größer“ eine Reihe und nicht nur die letzte Zahl.
 - Nicht. Aus null wird eins, aus jeder anderen Zahl wird null. Damit öffnet ein Tor auch bei „keins“ und bei „seitdem kam nichts“.
 - Tor. Eine Bedingung aus Daten bis `t`. An jedem Punkt der Reihe gilt: ist die Bedingung eine Zahl ungleich null, gilt der andere Teil. Sonst liefert dieser Punkt nichts. Eine Summe hinter dem Tor zählt die stillen Punkte nicht. Das ganze Tor zählt als ein Blick. Ein Katalog von Lagen von Hand entsteht nicht.
 
-Blätter sind Depth, Deal, Ticker, Fair, Index, Funding, und drei Blätter der eigenen Vergangenheit, die bei `t` schon feststehen: die letzte bestätigte Wende, der Ursprung des laufenden Laufs, die Skala dieses Laufs. Nichts davon liegt nach `t`. Ein Satz darf das ruhende Buch als Bild lassen oder eine Zahl daraus bauen. Der kleine Schätzer sieht nur dieses Bild.
+Blätter sind Depth, Deal, Ticker, Fair, Index, Funding, und drei Blätter der eigenen Vergangenheit, die bei `t` schon feststehen: die letzte bestätigte Wende, der Ursprung des laufenden Laufs, die Skala dieses Laufs. Die Menge eines Stroms ist die andere Zahl derselben Zeile und hat dieselbe Tiefe. `deal` bleibt der Preis. `size(deal)` ist die Menge. Die Summe darüber ist das Volumen. Welche Zahl der Fluss ist, setzt die Prüfung. Nichts davon liegt nach `t`. Ein Satz darf das ruhende Buch als Bild lassen oder eine Zahl daraus bauen. Der kleine Schätzer sieht nur dieses Bild.
 
 ## Der Programmsucher
 

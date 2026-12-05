@@ -27,9 +27,10 @@ class Islands:
         if path.exists():
             self._load()
 
-    def change(self, island: int, name: str) -> Reading:
+    def change(self, island: int, name: str, parent: str | None = None) -> Reading:
         self._island(island)
-        return Reading(island, name, "change")
+        parents = (parent,) if parent else ()
+        return Reading(island, name, "change", parents)
 
     def child(self, island: int, name: str, first: str, second: str) -> Reading:
         self._island(island)
