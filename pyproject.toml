@@ -44,6 +44,9 @@ nova = [
 # Nothing here was run at 18 or 19. The orion extra still names pyarrow>=18,<20 for the sealed hours, so the two do not install together.
 # PyIceberg stands in orion/ingress/helios/pin.py only. 0.12.0 is the version that was imported.
 # Torch stays off this list. The image supplies the wheel, and pip would replace it.
+# SGLang stays off this list too. sglang==0.5.21 pins torch==2.13.0.
+# The pin and the venv command live in scripts/local_llm/acceleration/sglang/requirements/requirements-sglang.txt.
+# The server venv is /opt/ghostbyte-venv. Cosmo only calls its address.
 # The tests need pytest. test_pin.py builds its table through PyIceberg's in-memory catalog, which needs sqlalchemy. Neither is listed.
 cosmo = [
     "numpy>=1.26",
