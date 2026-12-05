@@ -25,6 +25,7 @@ pid
 btc_usdt_deals_hour.tar.gz
 orion/models/kumoverse/mirrors/
 .venv-kumoverse/
+polaris/.venv/
 orion/models/kumoverse/wheels/
 orion/models/kumoverse/weights/**
 !orion/models/kumoverse/weights/README.md
