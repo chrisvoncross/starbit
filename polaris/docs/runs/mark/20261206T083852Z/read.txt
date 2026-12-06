@@ -1,0 +1,1 @@
+rule=pair:850:1000:pearson threshold=0.9490183942343186 fires=0 hits=0 turns=0 hit_turns=0 precision=0.000000 fire_rate=0.000000 lead_p50=-1 base_rate=0.836364 base_lead_p50=529 candidates=45955 min_hits=30 result=no rows=2805 reversals=6562

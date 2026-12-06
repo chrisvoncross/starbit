@@ -1,0 +1,1 @@
+rule=none candidates=1456 min_hits=50 result=no reversals=468

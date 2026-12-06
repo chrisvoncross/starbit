@@ -1,0 +1,8 @@
+start_ms=1796544264356 slice_ms=21600000 hold_ms=200 lead_ms=200
+rows deal=48678 index_price=10554
+prints=48678 span_ms=9547371 reversals=6840 gap_p10=396 gap_p50=956 gap_p90=2086
+room: the threshold is the one from the earlier tail, the label does not move it
+rule=level:index_dp:robust_z<=-8.658775124846699
+to_extreme_bp is the price distance from the print to the next extreme, in that extreme's direction
+adverse_bp is the worst move against that direction between the print and the extreme
+behind_bp is that same adverse move between the previous extreme and the print

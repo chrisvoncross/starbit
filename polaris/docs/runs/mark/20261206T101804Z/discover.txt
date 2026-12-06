@@ -1,0 +1,5 @@
+start_ms=1796515464356 slice_ms=28800000 hold_ms=200 lead_ms=200
+rows deal=124025 index_price=38560
+prints=124025 reversals=21332 gap_p10=489 gap_p50=1129 gap_p90=2463
+tail: one series, the cut is a percentile of the feature on the prefix, the label is not used for the cut
+rule=level:index_dp:robust_z<=q0.05 threshold=-8.658775124846699 fit_rows=15649 fit_finite=2451

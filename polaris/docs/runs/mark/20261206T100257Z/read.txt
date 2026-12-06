@@ -1,0 +1,1 @@
+rule=pair:depth_ask_last:depth_stand:against+level:depth_ask_last:robust_z>q0.5 side=> threshold=-0.672600716882995 fires=2349 hits=751 turns=812 hit_turns=261 precision=0.319711 fire_rate=0.118046 lead_p50=478 raw_precision=0.319711 base_rate=0.286045 base_lead_p50=613 candidates=1 min_hits=100 result=yes rows=19899 reversals=2985

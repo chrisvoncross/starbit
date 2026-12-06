@@ -1,0 +1,20 @@
+# Dieselbe Serie, dieselbe Seite, schärferer Schnitt. Die unteren 5 % der
+# Index-Abweichung. Der Schnitt ist das Perzentil des Merkmals auf der ersten Stunde.
+# Die Markierung geht nicht in den Schnitt. Der Rest des Fensters ist die eine Lesung.
+# Kein zweites Perzentil. Fenster beginnt hinter der Index-Stunde.
+
+start_ms = 1796515464356
+slice_ms = 28800000
+symbol_id = 187
+hold_ms = 200
+lead_ms = 200
+discover_share = 0.6
+embargo_ms = 200
+min_hits = 100
+fit_series = "index_dp"
+fit_quantile = 0.05
+fit_side = "<="
+fit_ms = 3600000
+quantiles = [0.05]
+rank = "level"
+streams = ["deal", "index_price"]

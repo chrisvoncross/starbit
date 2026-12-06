@@ -19,9 +19,36 @@ ingress = [
     "pyiceberg==0.12.0",
     "duckdb>=1.1",
 ]
+# Span. One order, one search, one read on a map that is already on disk.
+# NumPy is the grid, the quantiles and the sums. SciPy is pearsonr and spearmanr, .statistic only, in family.row.
+# PyArrow reads deals.parquet and extrema.parquet. The pass ran with numpy 2.5.4, scipy 1.18.1, pyarrow 26.0.1.
+# No search library and no library for p-values is here. Depth one is a loop over columns and thresholds.
+span = [
+    "numpy>=2.5,<3",
+    "scipy>=1.18,<2",
+    "pyarrow>=26,<27",
+]
+test = [
+    "pytest>=9",
+]
 
 [tool.setuptools]
-packages = ["polaris", "polaris.ingress", "polaris.ingress.tests"]
+packages = [
+    "polaris",
+    "polaris.ingress",
+    "polaris.ingress.tests",
+    "polaris.order",
+    "polaris.span",
+    "polaris.early",
+    "polaris.prefix",
+    "polaris.family",
+    "polaris.group",
+    "polaris.select",
+    "polaris.read",
+    "polaris.log",
+    "polaris.mark",
+    "polaris.tests",
+]
 
 [tool.setuptools.package-dir]
 polaris = "."

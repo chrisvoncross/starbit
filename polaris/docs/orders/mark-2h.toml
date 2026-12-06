@@ -1,0 +1,26 @@
+# Kurzes Stück des laufenden Wegs. Die Extrema werden nicht vorher geschnitten.
+# Die 200 ms prüfen hinterher: die nächste Umkehr liegt mindestens so weit vor dem Call,
+# und ihre Gegenbewegung hat mindestens so lange gehalten. Länger bleibt drin.
+# Geschrieben bevor eine Trefferquote dieses Stücks existiert.
+# Das Stück sind die ersten zwei Stunden der Map, vor der schon gelesenen Strecke.
+
+map = "20261205T121154Z"
+slice_ms = 7200000
+hold_ms = 200
+lead_ms = 200
+decide_ms = 1000
+discover_share = 0.6
+embargo_ms = 75000
+min_hits = 30
+min_points = 7
+quantiles = [0.01, 0.05, 0.5, 0.95, 0.99]
+
+channel_folds = [
+    250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 2000, 3000,
+    4000, 5000, 6000, 7000, 8000, 9000, 10000, 11000, 12000, 13000, 14000, 15000, 16000, 17000,
+    18000, 19000, 20000, 21000, 22000, 23000, 24000, 25000, 26000, 27000, 28000, 29000, 30000,
+    31000, 32000, 33000, 34000, 35000, 36000, 37000, 38000, 39000, 40000, 41000, 42000, 43000,
+    44000, 45000, 46000, 47000, 48000, 49000, 50000, 51000, 52000, 53000, 54000, 55000, 56000,
+    57000, 58000, 59000, 60000, 61000, 62000, 63000, 64000, 65000, 66000, 67000, 68000, 69000,
+    70000, 71000, 72000, 73000, 74000, 75000,
+]

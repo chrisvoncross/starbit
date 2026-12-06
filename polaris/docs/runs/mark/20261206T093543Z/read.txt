@@ -1,0 +1,1 @@
+rule=pair:tick_hold_dp:top_ask_qty:against side=> threshold=0.0 fires=216 hits=49 turns=101 hit_turns=37 precision=0.000000 fire_rate=0.220408 lead_p50=799 base_rate=0.273469 base_lead_p50=752 candidates=406 min_hits=50 result=no rows=980 reversals=433

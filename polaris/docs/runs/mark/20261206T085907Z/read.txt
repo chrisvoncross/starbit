@@ -1,0 +1,1 @@
+rule=pair:tick_vol_dp:step_ask_qty:pearson side=<= threshold=-0.07359430110593478 fires=0 hits=0 turns=0 hit_turns=0 precision=0.000000 fire_rate=0.000000 lead_p50=-1 base_rate=0.677660 base_lead_p50=282 candidates=2200 min_hits=20 result=no rows=2820 reversals=645

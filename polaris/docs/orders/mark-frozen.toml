@@ -1,0 +1,18 @@
+# Dieselbe Regel wie die breiteste Median-Konjunktion, Schwelle fest aus jener Suche.
+# Keine neue Wahl. Das ganze Fenster ist die Lesung.
+# Fenster beginnt hinter mark-both-median.
+
+start_ms = 1796504664356
+slice_ms = 3600000
+symbol_id = 187
+hold_ms = 200
+lead_ms = 200
+discover_share = 0.6
+embargo_ms = 200
+min_hits = 100
+quantiles = [0.5]
+rank = "confluence"
+frozen_rule = "pair:depth_ask_last:depth_stand:against+level:depth_ask_last:robust_z>q0.5"
+frozen_side = ">"
+frozen_threshold = -0.672600716882995
+streams = ["deal", "depth", "depth_top", "depth_step", "ticker", "fair_price", "index_price", "funding"]

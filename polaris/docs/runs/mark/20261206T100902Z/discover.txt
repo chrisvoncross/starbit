@@ -1,0 +1,5 @@
+start_ms=1796508264356 slice_ms=3600000 hold_ms=200 lead_ms=200
+rows deal=19608
+prints=19608 reversals=2974 gap_p10=424 gap_p50=999 gap_p90=2226
+step: no search, the rule was written before this window
+rule=deal_step<median_of_leg min_steps=3

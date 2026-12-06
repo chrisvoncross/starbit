@@ -1,0 +1,26 @@
+start_ms=1796499264356 slice_ms=600000 hold_ms=200 lead_ms=200
+rows deal=5405 depth=978187 depth_top=77400 depth_step=96700 ticker=193 fair_price=702 index_price=936 funding=10
+prints=5405 reversals=645 gap_p10=361 gap_p50=769 gap_p90=1728
+discover_rows=2583 positive_rows=526 base_rate=0.203639 base_lead_p50=500 candidates=676
+rule fires hits turns hit_turns precision fire_rate lead_p50
+winner: level:fair_dp:robust_z threshold=-3.6591123701655133 fires=212 hits=87 turns=74 hit_turns=20 precision=0.410377 fire_rate=0.082075 lead_p50=569
+level:fair_dp:robust_z >q0.05 -3.6591123701655133 fires=212 hits=87 turns=74 hit_turns=20 precision=0.410377 fire_rate=0.082075 lead_p50=569
+level:fair_dp:robust_z >q0.01 -6.730804606209935 fires=221 hits=87 turns=75 hit_turns=20 precision=0.393665 fire_rate=0.085559 lead_p50=549
+level:index_dp:robust_z <=q0.95 10.641965316172344 fires=249 hits=94 turns=96 hit_turns=25 precision=0.377510 fire_rate=0.096400 lead_p50=498
+level:index_dp:robust_z <=q0.99 52.36296596096406 fires=257 hits=94 turns=96 hit_turns=25 precision=0.365759 fire_rate=0.099497 lead_p50=490
+level:index_dp:robust_z >q0.01 -18.26723323886562 fires=257 hits=93 turns=95 hit_turns=25 precision=0.361868 fire_rate=0.099497 lead_p50=491
+level:index_dp:robust_z >q0.05 -2.708339818828327 fires=247 hits=88 turns=92 hit_turns=24 precision=0.356275 fire_rate=0.095625 lead_p50=490
+level:top_ask_last:robust_z <=q0.5 0.0 fires=266 hits=76 turns=90 hit_turns=22 precision=0.285714 fire_rate=0.102981 lead_p50=440
+level:step_bid_last:robust_z <=q0.99 516.2461227253482 fires=452 hits=126 turns=127 hit_turns=29 precision=0.278761 fire_rate=0.174990 lead_p50=456
+level:step_ask_last:robust_z >q0.05 -6.610310752267284 fires=444 hits=123 turns=123 hit_turns=28 precision=0.277027 fire_rate=0.171893 lead_p50=446
+level:step_stand:robust_z <=q0.95 7.209339941657297 fires=445 hits=123 turns=124 hit_turns=28 precision=0.276404 fire_rate=0.172280 lead_p50=435
+level:top_stand:robust_z <=q0.99 58.32126194984565 fires=470 hits=129 turns=129 hit_turns=30 precision=0.274468 fire_rate=0.181959 lead_p50=431
+level:step_bid_last:robust_z >q0.01 -89.36257841824266 fires=452 hits=124 turns=125 hit_turns=29 precision=0.274336 fire_rate=0.174990 lead_p50=446
+level:top_stand:robust_z <=q0.95 10.19430856376194 fires=451 hits=123 turns=124 hit_turns=28 precision=0.272727 fire_rate=0.174603 lead_p50=416
+level:top_stand:robust_z >q0.01 -339.9443073705159 fires=470 hits=128 turns=129 hit_turns=30 precision=0.272340 fire_rate=0.181959 lead_p50=437
+level:step_ask_last:robust_z <=q0.99 34.82656930766656 fires=463 hits=126 turns=127 hit_turns=29 precision=0.272138 fire_rate=0.179249 lead_p50=428
+level:step_stand:robust_z <=q0.99 77.58571038834788 fires=464 hits=126 turns=128 hit_turns=29 precision=0.271552 fire_rate=0.179636 lead_p50=435
+level:top_stand:robust_z >q0.05 -34.56907206434543 fires=451 hits=122 turns=129 hit_turns=30 precision=0.270510 fire_rate=0.174603 lead_p50=440
+level:step_ask_last:robust_z >q0.01 -22.14299204100904 fires=463 hits=125 turns=128 hit_turns=28 precision=0.269978 fire_rate=0.179249 lead_p50=435
+level:step_bid_last:robust_z <=q0.95 59.82364462371882 fires=434 hits=117 turns=127 hit_turns=28 precision=0.269585 fire_rate=0.168022 lead_p50=446
+level:top_bid_last:robust_z >q0.05 -23.29101652430931 fires=454 hits=122 turns=129 hit_turns=30 precision=0.268722 fire_rate=0.175765 lead_p50=440

@@ -1,0 +1,25 @@
+slice_ms=7200000 decide_ms=1000 hold_ms=200 lead_ms=200
+prints=48922 decisions=7199 reversals=6562 gap_p10=391 gap_p50=909 gap_p90=2034
+discover_rows=4318 positive_rows=3697 base_rate=0.856183 base_lead_p50=569 candidates=45955
+rule fires hits turns hit_turns precision fire_rate lead_p50
+winner: pair:850:1000:pearson threshold=0.9490183942343186 fires=44 hits=43 turns=31 hit_turns=30 precision=0.977273 fire_rate=0.010190 lead_p50=760
+pair:850:1000:pearson <=q0.01 0.9490183942343186 fires=44 hits=43 turns=31 hit_turns=30 precision=0.977273 fire_rate=0.010190 lead_p50=760
+pair:fine:2000:pearson >q0.99 0.21122190256572743 fires=44 hits=42 turns=35 hit_turns=33 precision=0.954545 fire_rate=0.010190 lead_p50=536
+pair:900:10000:pearson <=q0.01 0.3047329605143207 fires=44 hits=42 turns=33 hit_turns=31 precision=0.954545 fire_rate=0.010190 lead_p50=735
+pair:450:20000:pearson <=q0.01 0.11519970479939584 fires=43 hits=41 turns=36 hit_turns=35 precision=0.953488 fire_rate=0.009958 lead_p50=601
+pair:950:57000:pearson <=q0.01 0.09012051877165073 fires=43 hits=41 turns=31 hit_turns=31 precision=0.953488 fire_rate=0.009958 lead_p50=836
+pair:11000:60000:pearson <=q0.01 0.27175259537215984 fires=43 hits=41 turns=32 hit_turns=30 precision=0.953488 fire_rate=0.009958 lead_p50=706
+pair:800:24000:pearson <=q0.01 0.1627892597892283 fires=43 hits=41 turns=30 hit_turns=30 precision=0.953488 fire_rate=0.009958 lead_p50=758
+pair:fine:750:pearson >q0.95 0.41155632981555407 fires=216 hits=202 turns=145 hit_turns=140 precision=0.935185 fire_rate=0.050023 lead_p50=782
+pair:800:23000:pearson <=q0.05 0.17219714379174436 fires=215 hits=201 turns=143 hit_turns=136 precision=0.934884 fire_rate=0.049792 lead_p50=733
+pair:9000:11000:pearson <=q0.01 0.9022917337197102 fires=44 hits=41 turns=33 hit_turns=33 precision=0.931818 fire_rate=0.010190 lead_p50=740
+pair:10000:11000:pearson <=q0.01 0.9563183147329419 fires=44 hits=41 turns=32 hit_turns=32 precision=0.931818 fire_rate=0.010190 lead_p50=628
+pair:750:10000:pearson <=q0.01 0.28534072620063894 fires=44 hits=41 turns=34 hit_turns=32 precision=0.931818 fire_rate=0.010190 lead_p50=755
+pair:900:11000:pearson <=q0.01 0.27021300238557305 fires=44 hits=41 turns=32 hit_turns=32 precision=0.931818 fire_rate=0.010190 lead_p50=592
+pair:1000:5000:pearson <=q0.01 0.4338853657689232 fires=44 hits=41 turns=31 hit_turns=31 precision=0.931818 fire_rate=0.010190 lead_p50=675
+pair:300:7000:pearson <=q0.01 0.0788726291799591 fires=44 hits=41 turns=30 hit_turns=30 precision=0.931818 fire_rate=0.010190 lead_p50=661
+pair:400:7000:pearson <=q0.01 0.2095583435568396 fires=44 hits=41 turns=30 hit_turns=30 precision=0.931818 fire_rate=0.010190 lead_p50=709
+pair:600:6000:pearson <=q0.01 0.3118897366469425 fires=44 hits=41 turns=30 hit_turns=30 precision=0.931818 fire_rate=0.010190 lead_p50=642
+pair:650:9000:pearson <=q0.01 0.27613726133809285 fires=44 hits=41 turns=30 hit_turns=30 precision=0.931818 fire_rate=0.010190 lead_p50=628
+pair:700:5000:pearson <=q0.01 0.39686662521493815 fires=44 hits=41 turns=30 hit_turns=30 precision=0.931818 fire_rate=0.010190 lead_p50=675
+pair:750:7000:pearson <=q0.01 0.342432889594181 fires=44 hits=41 turns=30 hit_turns=30 precision=0.931818 fire_rate=0.010190 lead_p50=598

@@ -1,0 +1,6 @@
+start_ms=1796503464356 slice_ms=600000 hold_ms=200 lead_ms=200
+rows deal=2288 depth=484864 depth_top=62400 depth_step=78000 ticker=190 fair_price=647 index_price=841 funding=10
+prints=2288 reversals=436 gap_p10=482 gap_p50=1129 gap_p90=2469
+discover_rows=1438 positive_rows=405 base_rate=0.281641 base_lead_p50=730 candidates=1456
+rule fires hits turns hit_turns precision fire_rate lead_p50
+winner: none, no rule reached min_hits=50

@@ -1,0 +1,16 @@
+# Beides zugleich, diesmal am Median: die letzten Vorzeichen laufen auseinander,
+# und eine der beiden Serien liegt auf demselben Weg unter oder über ihrem eigenen Median.
+# Die äußeren 5 % haben auf dem Stück davor fast nie gefeuert. Das ist die Erweiterung mit Masse.
+# Fenster beginnt hinter dieser Lesung.
+
+start_ms = 1796504064356
+slice_ms = 600000
+symbol_id = 187
+hold_ms = 200
+lead_ms = 200
+discover_share = 0.6
+embargo_ms = 200
+min_hits = 50
+rank = "confluence"
+quantiles = [0.5]
+streams = ["deal", "depth", "depth_top", "depth_step", "ticker", "fair_price", "index_price", "funding"]

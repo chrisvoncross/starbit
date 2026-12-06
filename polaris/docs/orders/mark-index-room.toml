@@ -1,0 +1,19 @@
+# Dieselbe Index-Schwelle wie in der 5-%-Lesung. Kein neuer Schnitt.
+# Gemessen wird der Weg vom Feuer bis zum nächsten Extrem und der Gegenlauf davor.
+# Fenster beginnt hinter der 8-Stunden-Lesung.
+
+start_ms = 1796544264356
+slice_ms = 21600000
+symbol_id = 187
+hold_ms = 200
+lead_ms = 200
+discover_share = 0.6
+embargo_ms = 200
+min_hits = 100
+room = true
+fit_series = "index_dp"
+frozen_side = "<="
+frozen_threshold = -8.658775124846699
+quantiles = [0.05]
+rank = "level"
+streams = ["deal", "index_price"]

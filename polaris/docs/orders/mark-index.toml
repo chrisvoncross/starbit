@@ -1,0 +1,18 @@
+# Dieselbe Index-Regel wie in der ersten Stunde. Schwelle fest bei 0.
+# Keine neue Wahl. Das ganze Fenster ist die Lesung.
+# Fenster beginnt hinter der Schritt-Stunde.
+
+start_ms = 1796511864356
+slice_ms = 3600000
+symbol_id = 187
+hold_ms = 200
+lead_ms = 200
+discover_share = 0.6
+embargo_ms = 200
+min_hits = 100
+quantiles = [0.5]
+rank = "level"
+frozen_rule = "level:index_dp:robust_z<=q0.5"
+frozen_side = "<="
+frozen_threshold = 0.0
+streams = ["deal", "index_price"]

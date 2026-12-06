@@ -1,0 +1,1 @@
+rule=pair:tick_last_dp:fund_rate:pearson side=<= threshold=0.2884470456811658 fires=2820 hits=536 turns=280 hit_turns=144 precision=0.190071 fire_rate=1.000000 lead_p50=282 base_rate=0.190071 base_lead_p50=282 candidates=2200 min_hits=20 result=yes rows=2820 reversals=645

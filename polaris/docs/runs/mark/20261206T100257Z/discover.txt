@@ -1,0 +1,5 @@
+start_ms=1796504664356 slice_ms=3600000 hold_ms=200 lead_ms=200
+rows deal=19899 depth=4317379 depth_top=435560 depth_step=544450 ticker=1136 fair_price=4117 index_price=5579 funding=60
+prints=19899 reversals=2985 gap_p10=437 gap_p50=1001 gap_p90=2203
+frozen: no search, the rule and the threshold are the ones from the earlier discover
+rule=pair:depth_ask_last:depth_stand:against+level:depth_ask_last:robust_z>q0.5 side=> threshold=-0.672600716882995

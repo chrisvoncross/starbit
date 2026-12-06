@@ -1,0 +1,22 @@
+# Entscheidungen sind die Deal-Prints. Keine Sekundenuhr, keine Faltungsbreite.
+# Die 200 ms prüfen hinterher. Ein Print zählt nur, wenn er näher am kommenden
+# Extrem liegt als am vorigen und mindestens 200 ms davor bleibt. Der ganze Weg
+# davor zählt nicht. Die Gegenbewegung muss mindestens 200 ms gehalten haben.
+# Das Fenster ist der Anfang des aktuellen Sees. Die Map vom 4. Dezember liegt dort nicht mehr.
+# Gezählt vor dem Lauf wurden nur Zeilen, keine Trefferquote.
+# Gewertet wird das Gegensignal der letzten Vorzeichen und die Abweichung
+# seit der letzten Umkehr, die an diesem Print schon bestätigt ist.
+# Keine Korrelation über den bisherigen Weg seit Fensteranfang.
+# Das Buch am Print ist die letzte Größe je Seite, nicht nur die Summe seit dem vorigen Print.
+# Ströme: Deal mit Größe, Depth, Depth-Top, Depth-Step, Ticker, Fair, Index, Funding.
+
+start_ms = 1796499264356
+slice_ms = 600000
+symbol_id = 187
+hold_ms = 200
+lead_ms = 200
+discover_share = 0.6
+embargo_ms = 200
+min_hits = 20
+quantiles = [0.01, 0.05, 0.5, 0.95, 0.99]
+streams = ["deal", "depth", "depth_top", "depth_step", "ticker", "fair_price", "index_price", "funding"]

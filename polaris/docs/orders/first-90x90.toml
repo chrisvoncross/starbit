@@ -1,0 +1,82 @@
+# Auftrag: Familie first, alle 90 Faltungen der Map als Ziel und als Kanal.
+#
+# Geschrieben am 5. Dezember 2026, bevor eine Etikettrate, eine Trefferquote oder eine Schwelle existiert.
+# Gesehen wurde vorher nur, was der Auftrag kostet (`python -m polaris.order --check --sample 700`):
+# 1 278 619 Suchzeilen auf 148 752 Wenden, 1 925 874 Lesezeilen, davon 1 891 957 nach dem Embargo,
+# 2 711 708 789 Rasterschritte, Präfix im Median 1639 Schritte und höchstens 15 152, 270 Suchzeilen
+# unter min_points, Suchrahmen 131 196 538 352 Bytes, rund 9 700 CPU-Sekunden mit einem BLAS-Thread.
+# `--check` liest kein Etikett. Kein zweiter Wert einer Zahl hier ist gegen eine Trefferquote gehalten
+# worden. Die Datei wird nach dem Lauf nicht geändert, das Leselog nennt ihren Hash.
+#
+# Die Felder stehen seit 17:08 UTC so. Ein erster Start (Hash 08e9376dbebe16d5) brach nach den ersten
+# Teilen des Suchrahmens am Plattenkontingent von /workspace ab, bevor ein Etikett gelesen war, und
+# schrieb kein Log. Danach sind nur Kommentare dieser Datei geändert worden, kein Feld.
+
+family = "first"
+map = "20261205T121154Z"
+
+# Alle 90 Faltungen der Map. Eine Wende ist ein Extrem jeder Größe, also ist jede Faltung Ziel.
+target_folds = [
+    250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 2000, 3000,
+    4000, 5000, 6000, 7000, 8000, 9000, 10000, 11000, 12000, 13000, 14000, 15000, 16000, 17000,
+    18000, 19000, 20000, 21000, 22000, 23000, 24000, 25000, 26000, 27000, 28000, 29000, 30000,
+    31000, 32000, 33000, 34000, 35000, 36000, 37000, 38000, 39000, 40000, 41000, 42000, 43000,
+    44000, 45000, 46000, 47000, 48000, 49000, 50000, 51000, 52000, 53000, 54000, 55000, 56000,
+    57000, 58000, 59000, 60000, 61000, 62000, 63000, 64000, 65000, 66000, 67000, 68000, 69000,
+    70000, 71000, 72000, 73000, 74000, 75000,
+]
+
+# Alle 90 als Kanal: 4095 Paare. Das ist der volle Auftrag und keine Auswahl. Der Suchrahmen
+# (131 GB) passt weder in den Speicher (50 GB) noch auf die Platte (48 GB frei). Er wird deshalb
+# in Spaltengruppen gerechnet, jede durchsucht und gelöscht, bevor die nächste gerechnet wird.
+channel_folds = [
+    250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 2000, 3000,
+    4000, 5000, 6000, 7000, 8000, 9000, 10000, 11000, 12000, 13000, 14000, 15000, 16000, 17000,
+    18000, 19000, 20000, 21000, 22000, 23000, 24000, 25000, 26000, 27000, 28000, 29000, 30000,
+    31000, 32000, 33000, 34000, 35000, 36000, 37000, 38000, 39000, 40000, 41000, 42000, 43000,
+    44000, 45000, 46000, 47000, 48000, 49000, 50000, 51000, 52000, 53000, 54000, 55000, 56000,
+    57000, 58000, 59000, 60000, 61000, 62000, 63000, 64000, 65000, 66000, 67000, 68000, 69000,
+    70000, 71000, 72000, 73000, 74000, 75000,
+]
+
+# Das gröbste Raster, auf dem jede Faltungsbreite ein ganzes Vielfaches ist: ggT der 90 Breiten.
+# Bei 250 wäre der feine Strom derselbe Kanal wie die Faltung 250.
+grid_ms = 50
+
+# Eine Entscheidung je Sekunde. Mehr Punkte je Wende zählen in der Güte nicht mehr, kosten aber
+# linear. Bei 1000 rechnet der Suchrahmen auf den 7 Kernen dieser Maschine in unter einer Stunde,
+# bei 500 sind es doppelt so viele Zeilen, Bytes und Sekunden. Eine Spanne, in deren
+# [known_ms links, known_ms rechts) keine volle Sekunde fällt, hat keine Zeile.
+decide_ms = 1000
+
+# Die Lead, mit der die Map den Anlauf schon misst (fold_map.LEAD_MS, Spalte approach_ge_200ms).
+lead_ms = 200
+
+# lead_ms + decide_ms. Das Fenster [200, 1200] ist genau einen Uhrschritt breit: zu jedem rechten
+# Extrem liegt mindestens ein Punkt der Uhr darin, und kein früherer zählt als Treffer.
+horizon_ms = 1200
+
+# 100 getroffene Wenden. Der Standardfehler einer Quote ist dann höchstens 0,05. Bei 282 172
+# Kandidaten erreicht eine Regel ohne Beziehung 100 von 100 erst ab einer Trefferrate über 0,88
+# im Mittel einmal (282172 * 0,88^100 = 0,79).
+min_hits = 100
+
+# Das kleinste n, bei dem |r| > 0,9 unter unabhängigen Punkten seltener ist als das äußerste
+# Quantil 0,01: n=6 gibt 0,0145, n=7 gibt 0,0057. Eine Randschwelle wählt dann nicht kurze Präfixe.
+min_points = 7
+
+# Symmetrisch, an den Rändern dicht, weil eine kleine Gruppe gesucht ist. Elf Stufen, je zwei Regeln.
+quantiles = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.98, 0.99]
+
+# Das Fenster der Map ist 2026-12-04 09:15:24 bis 19:11:55 UTC. Discover sind die ersten 40 Prozent,
+# bis 13:14:00 UTC, Read der Rest. Read ist länger, weil die eine Regel dort nach dem Embargo
+# allein min_hits erreichen muss und ihre Quote im Suchbereich ein Maximum über alle Kandidaten ist.
+discover = [1796375724000, 1796390040000]
+read = [1796390040000, 1796411515000]
+
+# Eine breiteste Kanalbreite über die Trennung der Zeilenstücke hinaus.
+embargo_ms = 75000
+
+# 5*90 + 3*90*91/2 + 91 Spalten, mal 11 Quantile, mal 2 Seiten.
+columns = 12826
+candidates = 282172

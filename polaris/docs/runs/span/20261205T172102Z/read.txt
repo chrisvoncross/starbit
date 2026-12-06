@@ -1,0 +1,1 @@
+rule=within:3000:net_bps>q0.9 threshold=13.807793269559703 fires=3493 hits=374 turns=627 hit_turns=374 precision=0.596491 base_rate=0.070705 candidates=282172 min_hits=100 result=yes rows=1891957 valued=21229 map=20261205T121154Z read=1796390040000:1796411515000 order=d37d9440c37c5a41

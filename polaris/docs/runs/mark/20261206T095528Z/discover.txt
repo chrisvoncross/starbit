@@ -1,0 +1,8 @@
+start_ms=1796504064356 slice_ms=600000 hold_ms=200 lead_ms=200
+rows deal=3690 depth=666072 depth_top=67000 depth_step=83750 ticker=191 fair_price=685 index_price=884 funding=10
+prints=3690 reversals=468 gap_p10=435 gap_p50=1069 gap_p90=2372
+discover_rows=1988 positive_rows=527 base_rate=0.265091 base_lead_p50=772 candidates=1456
+rule fires hits turns hit_turns precision fire_rate lead_p50
+widest: pair:depth_ask_last:depth_stand:against+level:depth_ask_last:robust_z>q0.5 threshold=-0.672600716882995 fires=152 hits=63 turns=59 hit_turns=22 precision=0.000000 fire_rate=0.076459 lead_p50=568 raw_precision=0.414474
+raw: pair:tick_last_dp:top_stand:against+level:top_stand:robust_z>q0.5 threshold=0.0 fires=38 hits=27 turns=19 hit_turns=12 precision=0.000000 fire_rate=0.019115 lead_p50=748 raw_precision=0.710526
+winner: none, no rule reached min_hits=50

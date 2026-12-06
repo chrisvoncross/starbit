@@ -1,0 +1,1 @@
+rule=deal_step<median_of_leg min_steps=3 fires=6718 hits=1794 turns=2226 hit_turns=829 precision=0.267044 fire_rate=0.342615 lead_p50=639 raw_precision=0.267044 base_rate=0.266575 base_lead_p50=637 candidates=1 min_hits=100 result=yes rows=19608 reversals=2974

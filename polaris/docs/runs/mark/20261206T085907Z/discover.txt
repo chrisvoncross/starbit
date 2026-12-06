@@ -1,0 +1,26 @@
+start_ms=1796499264356 slice_ms=600000 hold_ms=200 lead_ms=200
+rows deal=5405 depth=978187 depth_top=77400 depth_step=96700 ticker=193 fair_price=702 index_price=936 funding=10
+prints=5405 reversals=645 gap_p10=361 gap_p50=769 gap_p90=1728
+discover_rows=2583 positive_rows=2045 base_rate=0.791715 base_lead_p50=500 candidates=2200
+rule fires hits turns hit_turns precision fire_rate lead_p50
+winner: pair:tick_vol_dp:step_ask_qty:pearson threshold=-0.07359430110593478 fires=129 hits=120 turns=29 hit_turns=29 precision=0.930233 fire_rate=0.049942 lead_p50=695
+pair:tick_vol_dp:step_ask_qty:pearson <=q0.05 -0.07359430110593478 fires=129 hits=120 turns=29 hit_turns=29 precision=0.930233 fire_rate=0.049942 lead_p50=695
+pair:tick_vol_dp:top_ask_qty:pearson <=q0.05 -0.07498493951887442 fires=129 hits=120 turns=29 hit_turns=29 precision=0.930233 fire_rate=0.049942 lead_p50=695
+pair:tick_vol_dp:step_bid_qty:pearson <=q0.05 -0.0720059835794928 fires=129 hits=119 turns=30 hit_turns=30 precision=0.922481 fire_rate=0.049942 lead_p50=697
+pair:tick_vol_dp:top_bid_qty:pearson <=q0.05 -0.07164392600455263 fires=129 hits=119 turns=30 hit_turns=29 precision=0.922481 fire_rate=0.049942 lead_p50=695
+pair:tick_spread:top_flow:pearson >q0.95 -0.005551726866083072 fires=129 hits=119 turns=24 hit_turns=24 precision=0.922481 fire_rate=0.049942 lead_p50=585
+pair:tick_vol_dp:depth_flow:pearson <=q0.05 -0.03991132840635727 fires=129 hits=119 turns=24 hit_turns=23 precision=0.922481 fire_rate=0.049942 lead_p50=854
+pair:top_flow:step_flow:pearson <=q0.05 0.8811164021326121 fires=129 hits=118 turns=26 hit_turns=26 precision=0.914729 fire_rate=0.049942 lead_p50=710
+pair:top_flow:step_ask_qty:pearson >q0.95 -0.09296964665528647 fires=129 hits=118 turns=23 hit_turns=22 precision=0.914729 fire_rate=0.049942 lead_p50=883
+pair:tick_hold_dp:tick_funding:pearson >q0.95 0.08363423479746585 fires=89 hits=81 turns=20 hit_turns=20 precision=0.910112 fire_rate=0.034456 lead_p50=697
+pair:deal_dp:depth_ask_qty:pearson <=q0.05 0.06396264942942223 fires=129 hits=116 turns=33 hit_turns=33 precision=0.899225 fire_rate=0.049942 lead_p50=716
+pair:depth_flow:step_ask_qty:pearson <=q0.05 0.06338969737173158 fires=129 hits=116 turns=31 hit_turns=30 precision=0.899225 fire_rate=0.049942 lead_p50=702
+pair:tick_vol_dp:depth_bid_qty:pearson <=q0.05 -0.0029780878434681225 fires=129 hits=116 turns=28 hit_turns=28 precision=0.899225 fire_rate=0.049942 lead_p50=713
+pair:tick_spread:step_flow:pearson >q0.95 -0.006330835936780815 fires=129 hits=116 turns=27 hit_turns=27 precision=0.899225 fire_rate=0.049942 lead_p50=797
+pair:tick_vol_dp:depth_ask_qty:pearson <=q0.05 0.0002414835279658227 fires=129 hits=116 turns=27 hit_turns=27 precision=0.899225 fire_rate=0.049942 lead_p50=698
+pair:index_dp:top_flow:pearson >q0.95 0.013221407980854827 fires=129 hits=116 turns=21 hit_turns=20 precision=0.899225 fire_rate=0.049942 lead_p50=358
+pair:tick_hold_dp:fund_rate:pearson >q0.95 0.2509930219756335 fires=89 hits=80 turns=21 hit_turns=21 precision=0.898876 fire_rate=0.034456 lead_p50=623
+pair:depth_ask_qty:top_bid_qty:pearson >q0.95 0.6033600149879662 fires=129 hits=115 turns=33 hit_turns=33 precision=0.891473 fire_rate=0.049942 lead_p50=567
+pair:depth_ask_qty:step_bid_qty:pearson >q0.95 0.6073233784473945 fires=129 hits=115 turns=32 hit_turns=32 precision=0.891473 fire_rate=0.049942 lead_p50=571
+pair:depth_bid_qty:step_ask_qty:pearson >q0.95 0.6088204674216958 fires=129 hits=115 turns=32 hit_turns=32 precision=0.891473 fire_rate=0.049942 lead_p50=567
+pair:depth_bid_qty:step_bid_qty:pearson >q0.95 0.6015171565242639 fires=129 hits=115 turns=32 hit_turns=32 precision=0.891473 fire_rate=0.049942 lead_p50=558

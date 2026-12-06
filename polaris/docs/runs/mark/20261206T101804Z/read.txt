@@ -1,0 +1,1 @@
+rule=level:index_dp:robust_z<=q0.05 side=<= threshold=-8.658775124846699 fires=793 hits=328 turns=428 hit_turns=159 precision=0.413619 fire_rate=0.007317 lead_p50=654 raw_precision=0.413619 base_rate=0.268619 base_lead_p50=722 candidates=1 min_hits=100 result=yes rows=108373 reversals=21332

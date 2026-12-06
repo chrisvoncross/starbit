@@ -1,0 +1,5 @@
+start_ms=1796511864356 slice_ms=3600000 hold_ms=200 lead_ms=200
+rows deal=19019 index_price=5075
+prints=19019 reversals=3048 gap_p10=424 gap_p50=995 gap_p90=2145
+frozen: no search, the rule and the threshold are the ones from the earlier discover
+rule=level:index_dp:robust_z<=q0.5 side=<= threshold=0.0

@@ -1,0 +1,14 @@
+# Dieselbe Frage wie mark-prints, auf der ersten Stunde des aktuellen Sees.
+# Die zehn Minuten davor liegen in der Suche. Die Lesung ist das spätere Stück.
+# min_hits ist 100, der Boden aus dem ersten Auftrag: der kurze Lauf konnte ihn nicht tragen.
+
+start_ms = 1796499264356
+slice_ms = 3600000
+symbol_id = 187
+hold_ms = 200
+lead_ms = 200
+discover_share = 0.6
+embargo_ms = 200
+min_hits = 100
+quantiles = [0.01, 0.05, 0.5, 0.95, 0.99]
+streams = ["deal", "depth", "depth_top", "depth_step", "ticker", "fair_price", "index_price", "funding"]
