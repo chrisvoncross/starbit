@@ -61,8 +61,11 @@ def close(body: dict, slack_ms: int) -> dict[str, bool]:
     return checked
 
 
-def rows(body: dict, stream: str, out: str | Path) -> Iterator[pa.RecordBatch]:
-    """Every column of the stream, in the order of the plan, values as in the file."""
+def rows(body: dict, stream: str, out: str | Path, columns: Sequence[str] | None = None) -> Iterator[pa.RecordBatch]:
+    """Columns of the stream, in the order of the plan, values as in the file.
 
-    columns = [field["name"] for field in body["tables"][stream]["schema"]]
-    return scan(Path(out) / PLAN, stream, columns)
+    No column list means every column of the plan.
+    """
+
+    names = list(columns) if columns is not None else [field["name"] for field in body["tables"][stream]["schema"]]
+    return scan(Path(out) / PLAN, stream, names)

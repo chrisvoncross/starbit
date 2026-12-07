@@ -103,19 +103,21 @@ Wer `build` ruft, ist kein Modul von Cosmo. Cosmo bekommt den Ordner.
 
 **3. Scan.** `source.py` ruft `orion.ingress.helios.scan` je Strom. Arrow-Batches, Reihenfolge des Plans, alle Spalten, Werte unverändert, `decimal(38,12)` bleibt decimal.
 
-**4. Ordnen.** `order.py` hält einen Strom des Fensters ganz und sortiert ihn stabil nach `symbol_id`, dann `recv_ms`. Zeilen mit gleichem Schlüssel behalten die Reihenfolge des Plans (PyArrow, `sort_indices`: stabil). `ts`, `cts` und die Version sind kein Schlüssel. Keine Zeile fällt weg. Keine wird gefaltet.
+**4. Ordnen.** `order.py` ist die eine Empfangsfolge: stabil nach `symbol_id`, dann `recv_ms`. Zeilen mit gleichem Schlüssel behalten die Reihenfolge des Plans. Eine Grenze gibt eine Zeile frei, sobald der Scan sie um mehr als die Grenze hinter sich hat. Ohne Grenze verlassen dieselben Zeilen am Ende. `ts`, `cts` und die Version sind kein Schlüssel. Keine Zeile fällt weg. Keine wird gefaltet.
 
-PyArrow sortiert im Speicher. Die `order_by`-Stufe von Acero sammelt alle Zeilen, bevor sie eine ausgibt, und nennt eine Sortierung größer als der Speicher nicht unterstützt (Arrow 26.0.1). Die Einheit der Sortierung ist deshalb ein Strom in einem Fenster. Wie lang ein Fenster von `depth` sein darf, setzt der Speicher. In den Prozess, der das Netz trainiert, gehört diese Sortierung nicht.
+Eine gesetzte Grenze gibt Zeilen frei, bevor der Scan zu Ende ist. Ohne Grenze hält `order` den Strom bis zum Ende. Acero sortiert nicht.
 
 **5. Schreiben.** `build.py` schreibt je Strom eine Parquet-Datei. Die Spalten sind die der Börse. Keine kommt dazu, keine fällt weg. Die Fußzeile nennt die Sortierung (`sorting_columns`). Der Schreiber prüft diese Angabe nicht (PyArrow, `ParquetWriter`). Die Zusage kommt aus `order.py` und `test_order.py`. Die Zeilenzahl je Strom muss der Zahl gleichen, die der Scan im Fenster ausgegeben hat. Sonst bricht der Lauf ab.
 
 `manifest.json` trägt das Fenster, `slack_ms`, die Ströme, die Rangfolge, den Hash des Plans, einen Hash über die Dateiliste (Pfad, Größe und Zeilenzahl jeder geplanten Datei) und je Strom Zeilenzahl, Reichweite und ob die Reichweite geprüft wurde. Geschrieben wird unter einem vorläufigen Namen, am Ende umbenannt.
 
+Dieselbe Anfrage, dasselbe Fenster, dieselben Ströme, dasselbe `slack_ms`, gibt dieses Manifest zurück. Es wird nicht gescannt und nicht sortiert. Ein anderes Fenster oder eine andere Stromliste in dem Ordner bricht ab. Das Log wird nicht überschrieben.
+
 ## Das Log danach
 
 **Wiederholen.** Aus `plan.json` bauen `scan` und `order.py` dasselbe Log neu, Zeile für Zeile in derselben Folge, ohne Iceberg. Das gilt, solange die geplanten Dateien im Bucket liegen. Danach ist das Log die einzige Kopie und nicht mehr prüfbar. Der Hash des Plans enthält die `snapshot_id` und ändert sich mit jedem Siegel. Zwei Logs desselben Fensters sind gleich, wenn der Hash über die Dateiliste gleich ist.
 
-**Lesen.** `path` in Cosmo öffnet den Ordner mit PyArrow. Es ruft weder Helios noch `asof`. Token, Touch, Skala und Label baut Cosmo selbst.
+**Lesen.** `read` öffnet aneinander grenzende Logs und sortiert nicht. Das nächste Fenster beginnt am Ende des vorigen. Eine `recv_ms` steht in einem Fenster. Je Strom werden die Symbole über die Fenster aneinandergereiht. Das ist dieselbe Folge wie eine Sortierung der Vereinigung. `path` öffnet ein Log oder einen Ordner solcher Logs für ein Symbol und ruft weder Helios noch `asof`. Token, Touch, Skala und Label baut Cosmo selbst.
 
 ## Module
 
@@ -123,7 +125,7 @@ PyArrow sortiert im Speicher. Die `order_by`-Stufe von Acero sammelt alle Zeilen
 |---|---|---|
 | `source.py` | Schritte 1 bis 3. Einziger Import von Helios. Prüft die Reichweite. | Öffnet `warehouse/` nicht. Kein PyIceberg, kein S3. Kürzt das Fenster nicht. Ändert keine Werte. |
 | `order.py` | Schritt 4. Sortiert einen Strom stabil nach `symbol_id` und `recv_ms`. | Ordnet nicht nach `ts`, `cts` oder Version. Wirft keine Zeile weg. Legt keine Ströme zusammen. Kennt kein `t`. |
-| `build.py` | Schritt 5 und `build`. Schreibt das Log und das Manifest. | Baut kein Buch, keinen Touch, keinen letzten Stand. Skaliert nicht. Setzt kein Label. Schreibt nicht in den Bucket. Überschreibt kein Log. |
+| `build.py` | Schritt 5, `build` und `read`. Schreibt das Log und das Manifest. Dieselbe Anfrage sortiert nicht. Aneinander grenzende Logs werden in Fensterordnung gelesen. | Baut kein Buch, keinen Touch, keinen letzten Stand. Skaliert nicht. Setzt kein Label. Schreibt nicht in den Bucket. Überschreibt kein Log. |
 | `tests/` | `test_order.py`, `test_build.py`, `test_fence.py`. Nur gebaute Daten. `test_fence.py` verbietet `pyiceberg`, S3, `orion.ingress.nebula`, `orion.models`, `book` und `label`. | Öffnet den Bucket nicht. |
 
 Es sind drei Module, weil es drei Gründe zur Änderung gibt: der Vertrag mit Helios, die Ordnung, die Datei. Weitere gibt es nicht. Kein `book.py`, kein `last.py`, kein `label.py`, kein `scale.py`, kein `rows.py`.
@@ -162,8 +164,6 @@ Kein Feature Store, kein Katalog, kein Online-Store, kein Live-Pfad. Kein Zugrif
 - Feast, Point-in-time joins, `filter_by_created_timestamp`: https://docs.feast.dev/getting-started/concepts/point-in-time-joins
 - Databento, Timestamps, `ts_recv` und `ts_event`: https://databento.com/docs/conventions/common-fields-enums-types
 - ReIMTS, ICLR 2026: https://proceedings.iclr.cc/paper_files/paper/2026/hash/410dacbcfda0388f69b8983ed771c44e-Abstract-Conference.html
-- PyArrow 26.0.1, `sort_indices`: https://arrow.apache.org/docs/python/generated/pyarrow.compute.sort_indices.html
-- Arrow 26.0.1, Acero, `OrderByNodeOptions`: https://arrow.apache.org/docs/cpp/api/acero.html
 - PyArrow 26.0.1, `ParquetWriter`, `sorting_columns` und Seitenindex: https://arrow.apache.org/docs/python/generated/pyarrow.parquet.ParquetWriter.html
 - Helios, `orion/ingress/helios/ARCHITECTURE.md`
 - Cosmo, `orion/models/cosmo/docs/ARCHITECTURE.md`

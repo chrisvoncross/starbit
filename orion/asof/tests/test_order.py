@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import decimal
+from pathlib import Path
 
 import numpy as np
 import pyarrow as pa
 
-from orion.asof.order import OrderError, order
+from orion.asof.order import OrderError, _Memory, disorder, order, reorder
 
 
 def raises(kind, call):
@@ -83,3 +84,89 @@ def test_a_stream_without_a_key_is_refused():
     assert "recv_ms" in str(raises(OrderError, lambda: order(pa.table({"symbol_id": pa.array([1], pa.int32())}))))
     holed = pa.table({"symbol_id": pa.array([1, None], pa.int32()), "recv_ms": pa.array([1, 2], pa.int64())})
     assert "symbol_id" in str(raises(OrderError, lambda: order(holed)))
+
+
+def _batch(rows: list[tuple[int, int]]) -> pa.RecordBatch:
+    return pa.table(
+        {"symbol_id": [symbol for symbol, _stamp in rows], "recv_ms": [stamp for _symbol, stamp in rows], "qty": [1] * len(rows)}
+    ).to_batches()[0]
+
+
+def _pairs(batches) -> list[tuple[int, int]]:
+    out = []
+    for batch in batches:
+        out.extend(zip(batch.column("symbol_id").to_pylist(), batch.column("recv_ms").to_pylist()))
+    return out
+
+
+def test_the_disorder_is_the_largest_step_backward():
+    assert disorder(iter([_batch([(7, 0), (7, 100), (7, 40), (7, 90)])]), 7) == 60
+    assert disorder(iter([_batch([(1, 5), (7, 0), (7, 10)])]), 7) == 0
+
+
+def test_a_row_leaves_before_the_scan_ends(tmp_path):
+    seen = []
+
+    def batches():
+        yield _batch([(7, 0), (7, 10)])
+        seen.append("second")
+        yield _batch([(7, 50)])
+        seen.append("third")
+        yield _batch([(7, 100)])
+
+    released = reorder(batches(), 30, tmp_path)
+    assert _pairs([next(released)]) == [(7, 0), (7, 10)]
+    assert seen == ["second"]
+    assert _pairs(released) == [(7, 50), (7, 100)]
+
+
+def test_a_row_past_the_bound_stops_the_run(tmp_path):
+    def batches():
+        yield _batch([(7, 0), (7, 100)])
+        yield _batch([(7, 40)])
+
+    assert "40" in str(raises(OrderError, lambda: _pairs(reorder(batches(), 50, tmp_path))))
+
+
+def test_a_spill_stays_on_the_scratch_and_the_order_holds(tmp_path):
+    rows = [(1, 0), (2, 5), (1, 3), (2, 8), (1, 100)]
+    found = []
+
+    def batches():
+        yield _batch(rows[:2])
+        found.extend(tmp_path.glob("run-*.parquet"))
+        yield _batch(rows[2:])
+
+    assert _pairs(reorder(batches(), 10, tmp_path, spill_at=2)) == [(1, 0), (1, 3), (1, 100), (2, 5), (2, 8)]
+    assert found
+    assert list(tmp_path.glob("run-*.parquet")) == []
+
+
+def test_another_symbol_is_not_kept(tmp_path):
+    seen = []
+
+    def batches():
+        yield _batch([(8, 0), (7, 0), (8, 1), (7, 10)] + [(8, index) for index in range(1000)])
+        seen.append("second")
+        yield _batch([(7, 50)])
+
+    released = reorder(batches(), 30, tmp_path, symbol=7)
+    assert _pairs([next(released)]) == [(7, 0), (7, 10)]
+    assert seen == ["second"]
+    assert _pairs(released) == [(7, 50)]
+
+
+def test_a_taken_row_frees_its_batch():
+    memory = _Memory()
+    index = memory.add_batch(_batch([(7, 1), (7, 2)]))
+    memory.note(0, index, 0)
+    memory.note(1, index, 1)
+    assert memory.take([0]).column("recv_ms").to_pylist() == [1]
+    assert memory.batches[0] is not None
+    assert memory.take([1]).column("recv_ms").to_pylist() == [2]
+    assert memory.batches == [None]
+    assert memory.where == {}
+
+
+def test_scratch_on_the_network_volume_is_refused():
+    assert "container" in str(raises(OrderError, lambda: _pairs(reorder(iter(()), 1_000, Path("/workspace/starbit-stream")))))

@@ -9,7 +9,7 @@ Der Ordner liegt neben `ingress/` und `models/`. Gebaut ist nichts. Der Bauplan 
 - Er ruft Helios. Cosmo tut das nicht, auch nicht über eine Ecke. Die Übergabe an Cosmo ist deshalb eine Datei.
 - Er schließt das Fenster `[a, b)` auf `recv_ms` über die Ströme. Zehn Tabellen haben zehn Hints. Helios gleicht sie nicht an. Reicht ein dauernd laufender Strom nicht bis `b + slack_ms`, bricht der Lauf ab. `depth` und `deal` ohne Datei im Fenster brechen ebenfalls ab. Ein Loch und eine stille Minute haben dieselbe Reichweite.
 - Er sortiert jeden Strom stabil nach `symbol_id` und `recv_ms`. Helios sortiert nicht. `path` kennt `t`, die Ordnung darf `t` nicht kennen.
-- Er schreibt die einzige lokale Kopie: je Strom eine Parquet-Datei und `manifest.json`. Der Pin gibt `fit`, `tree` und `exam` dieselben Zeilen nur, solange die geplanten Dateien im Bucket liegen. Der Bucket hält sie nicht. Das Log schon.
+- Er schreibt die Empfangsfolge einmal: je Strom eine Parquet-Datei und `manifest.json`. Dieselbe Anfrage gibt das Log zurück und sortiert nicht. Aneinander grenzende Fenster liest `read` in dieser Ordnung, ohne neue Sortierung. Der Pin gibt `fit`, `tree` und `exam` dieselben Zeilen nur, solange die geplanten Dateien im Bucket liegen. Der Bucket hält sie nicht. Das Log schon.
 
 ## Was das Log ist
 

@@ -13,7 +13,7 @@ import pyarrow.parquet as pq
 
 from orion.asof import build as build_module
 from orion.asof import source
-from orion.asof.build import MANIFEST, BuildError, build
+from orion.asof.build import MANIFEST, BuildError, build, read
 from orion.asof.source import PLAN, RANK, SourceError
 
 A, B, SLACK = 1_000, 2_000, 50
@@ -140,6 +140,62 @@ def test_the_file_hash_is_over_path_size_and_rows_of_every_planned_file(tmp_path
     again = build((A, B), tmp_path / "again", ("depth", "deal"), SLACK)
     assert again["files"] == manifest["files"]
     assert again["plan"] != manifest["plan"]
+
+
+def test_the_same_window_is_not_sorted_again(tmp_path, monkeypatch):
+    band = Band(monkeypatch)
+    out = tmp_path / "log"
+    first = build((A, B), out, ("depth", "deal"), SLACK)
+    assert build((A, B), out, ("depth", "deal"), SLACK) == first
+    assert band.pins == 1
+
+
+def test_abutting_windows_are_read_in_order_and_a_gap_is_refused(tmp_path, monkeypatch):
+    Band(monkeypatch, batches={"depth": DEPTH, "deal": DEAL}, reach={"depth": [A - 10, 3_000 + SLACK], "deal": [A - 10, 3_000 + SLACK]})
+    left = build((A, B), tmp_path / "left", ("depth", "deal"), SLACK)
+    right = build((B, 3_000), tmp_path / "right", ("depth", "deal"), SLACK)
+    assert left["window"][1] == right["window"][0]
+    assert raises(BuildError, lambda: list(read((tmp_path / "right", tmp_path / "left"))))
+
+
+def test_one_symbol_across_abutting_windows_is_the_single_sort(tmp_path, monkeypatch):
+    """Per stream and per symbol, abutting logs equal one sort of the union.
+
+    The raw chain is window by window. That sequence is not the symbol sequence.
+    """
+
+    depth_rows = [(2, 50, 1, "1"), (7, 10, 2, "1"), (7, 40, 3, "1"), (7, 40, 4, "1"), (2, 120, 1, "1"), (2, 150, 1, "1"), (7, 110, 1, "1")]
+    deal_rows = [(7, 30, 1, "1"), (7, 130, 1, "1"), (2, 90, 1, "1")]
+    band = Band(
+        monkeypatch,
+        batches={"depth": [batch(depth_rows)], "deal": [batch(deal_rows)]},
+        reach={"depth": [0, 10_000], "deal": [0, 10_000]},
+    )
+
+    def scan(plan, table, columns):
+        body = json.loads(Path(plan).read_text(encoding="utf-8"))
+        start, end = body["window"]
+        found = []
+        for item in band.batches.get(table, []):
+            stamps = item.column("recv_ms").to_pylist()
+            keep = pa.array([start <= stamp < end for stamp in stamps])
+            if keep.to_pylist().count(True):
+                found.append(item.filter(keep))
+        return iter(found)
+
+    monkeypatch.setattr(source, "scan", scan)
+    build((0, 100), tmp_path / "w0", ("depth", "deal"), 0)
+    build((100, 200), tmp_path / "w1", ("depth", "deal"), 0)
+    chain = [(name, symbol, stamp, version) for name, item in read((tmp_path / "w0", tmp_path / "w1")) for symbol, stamp, version in zip(item.column("symbol_id").to_pylist(), item.column("recv_ms").to_pylist(), item.column("version").to_pylist())]
+    per_symbol = {}
+    for name, symbol, stamp, version in chain:
+        per_symbol.setdefault((name, symbol), []).append((stamp, version))
+    assert per_symbol[("depth", 2)] == [(50, 1), (120, 1), (150, 1)]
+    assert per_symbol[("depth", 7)] == [(10, 2), (40, 3), (40, 4), (110, 1)]
+    assert per_symbol[("deal", 2)] == [(90, 1)]
+    assert per_symbol[("deal", 7)] == [(30, 1), (130, 1)]
+    depth = [(symbol, stamp) for name, symbol, stamp, _version in chain if name == "depth"]
+    assert depth == [(2, 50), (2, 120), (2, 150), (7, 10), (7, 40), (7, 40), (7, 110)]
 
 
 def test_a_folder_with_a_manifest_is_not_written_again(tmp_path, monkeypatch):
