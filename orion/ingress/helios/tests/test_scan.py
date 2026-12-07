@@ -90,15 +90,21 @@ def test_rows_outside_the_window_are_not_emitted(tmp_path):
     assert pa.Table.from_batches(batches)["qty"].to_pylist() == [9, 1, 2]
 
 
-def test_a_row_group_outside_the_window_falls_to_the_footer(tmp_path):
+def test_every_row_group_is_read_and_only_the_window_is_emitted(tmp_path):
     rows = [(1, 100, price("1"), 1), (1, 200, price("1"), 1), (1, 900, price("1"), 1), (1, 950, price("1"), 1)]
     file = sealed(tmp_path / "a.parquet", rows, group=2)
     footer = pq.ParquetFile(tmp_path / "a.parquet").metadata
     assert footer.num_row_groups == 2
-    assert _inside(footer, 900, 951) == [1]
-    assert _inside(footer, 0, 100) == []
-    assert _inside(footer, 200, 901) == [0, 1]
+    assert _inside(footer, 900, 951) == [0, 1]
+    assert _inside(footer, 0, 100) == [0, 1]
+    assert pa.Table.from_batches(scan(plan(tmp_path, (900, 951), [file]), "deal", ["recv_ms"]))["recv_ms"].to_pylist() == [900, 950]
     assert list(scan(plan(tmp_path, (300, 800), [file]), "deal", ["recv_ms"])) == []
+
+
+def test_a_file_that_lies_about_its_bounds_stops_the_run(tmp_path):
+    file = sealed(tmp_path / "a.parquet", FIRST)
+    file["recv_ms"] = [FIRST[0][1], FIRST[0][1]]
+    assert "not spec-true" in str(raises(ScanError, lambda: list(scan(plan(tmp_path, (0, 10_000), [file]), "deal", ["recv_ms"]))))
 
 
 def test_columns_come_as_named_and_the_clock_is_not_added(tmp_path):

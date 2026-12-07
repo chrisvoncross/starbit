@@ -84,7 +84,7 @@ Der Pin ist die Dateiliste, nicht die `snapshot_id`. Die Zahl steht im Plan, leb
 
 Der Leser gleicht die Tabellen nicht an. Jede hat ihren eigenen Snapshot. Die Reichweite einer Tabelle ist die kleinste Untergrenze und die größte Obergrenze von `recv_ms` über alle Dateien ihres Snapshots, nicht nur der geplanten. Helios nennt sie. Es urteilt nicht darüber.
 
-**6. Scan.** `scan.py` öffnet die geplanten Dateien mit PyArrow, in der Reihenfolge des Plans. Es prüft die Feld-IDs der Datei gegen das Schema im Plan. Row Groups außerhalb des Fensters fallen über die Statistik der Fußzeile weg. Gelesen wird Row Group für Row Group, nur die geforderten Spalten. Zeilen außerhalb des Fensters gibt der Scan nicht aus.
+**6. Scan.** `scan.py` öffnet die geplanten Dateien mit PyArrow, in der Reihenfolge des Plans. Es prüft die Feld-IDs der Datei gegen das Schema im Plan. Jede Row Group einer geplanten Datei wird gelesen. Die Fußzeile wirft keine weg. Liegt ein `recv_ms` außerhalb der Grenze, die die Datei selbst nennt, bricht der Lauf ab und schreibt die Datei in den Log. Keine Zeile wird deshalb verworfen. Gelesen wird Row Group für Row Group, nur die geforderten Spalten. Zeilen außerhalb des Fensters gibt der Filter auf `recv_ms` nicht aus. Sie bleiben auf R2 und fallen in das Fenster, das ihren Stempel hält.
 
 ```python
 pf = pyarrow.parquet.ParquetFile(fs.open_input_file(path))

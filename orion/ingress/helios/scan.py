@@ -57,8 +57,10 @@ def scan(plan: str | Path, table: str, columns: Sequence[str]) -> Iterator[pa.Re
         kept = _inside(parquet.metadata, a, b)
         if not kept:
             continue
+        lower, upper = _stated(table, file)
         for batch in parquet.iter_batches(row_groups=kept, columns=read):
             clock = batch.column(CLOCK)
+            _alarm(table, file, clock, lower, upper)
             inside = batch.filter(pc.and_(pc.greater_equal(clock, a), pc.less(clock, b)))
             if inside.num_rows:
                 yield inside.select(wanted)
@@ -104,18 +106,33 @@ def _check(table: str, file: dict, parquet: pq.ParquetFile, ids: dict[str, int])
         raise ScanError(f"{table}: {file['path']} holds {parquet.metadata.num_rows} rows, the plan says {file['rows']}")
 
 
-def _inside(footer: pq.FileMetaData, a: int, b: int) -> list[int]:
-    """Row groups whose footer statistics on the clock touch ``[a, b)``. No statistics keeps the group."""
+def _stated(table: str, file: dict) -> tuple[int, int]:
+    stated = file.get(CLOCK)
+    if not isinstance(stated, list) or len(stated) != 2:
+        raise ScanError(f"{table}: {file['path']} names no bounds on {CLOCK}")
+    return int(stated[0]), int(stated[1])
 
-    kept = []
-    for index in range(footer.num_row_groups):
-        group = footer.row_group(index)
-        stats = None
-        for column in range(group.num_columns):
-            if group.column(column).path_in_schema == CLOCK:
-                stats = group.column(column).statistics
-                break
-        if stats is not None and stats.has_min_max and (stats.max < a or stats.min >= b):
-            continue
-        kept.append(index)
-    return kept
+
+def _alarm(table: str, file: dict, clock: pa.Array, lower: int, upper: int) -> None:
+    """Stop when a value lies outside the bounds the file stated. Nothing is dropped."""
+
+    if clock.null_count:
+        raise ScanError(f"{table}: {file['path']} has a null {CLOCK}")
+    if len(clock) == 0:
+        return
+    lo = pc.min(clock).as_py()
+    hi = pc.max(clock).as_py()
+    if lo < lower or hi > upper:
+        print(f"helios {table} {file['path']} {CLOCK} runs [{lo}, {hi}], the plan says [{lower}, {upper}]", flush=True)
+        raise ScanError(f"{table}: {file['path']} is not spec-true, {CLOCK} runs [{lo}, {hi}], the plan says [{lower}, {upper}]")
+
+
+def _inside(footer: pq.FileMetaData, a: int, b: int) -> list[int]:
+    """Every row group of a planned file. The footer does not drop one.
+
+    ``a`` and ``b`` are the window. Rows outside it fall at the filter, not here.
+    """
+
+    if a >= b:
+        raise ScanError(f"the window is [{a}, {b})")
+    return list(range(footer.num_row_groups))
