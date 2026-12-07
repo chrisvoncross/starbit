@@ -1,7 +1,8 @@
 """The caller of ``run``. One net, one step memory, for the whole window.
 
-A batch is appended and dropped. The net proposes three prices. The hit rule
-scores that proposal. The step sees only that proposal. No answer is written in.
+A batch is appended and dropped. A turn draws a chain of sentences and ends it
+with three prices. The hit rule grades those three. The step moves by the
+distance from that group.
 """
 
 from __future__ import annotations
@@ -13,10 +14,10 @@ from threading import Thread
 
 import torch
 
-from orion.models.cosmo.grammar import Term, order, render, tokens, vocab
-from orion.models.cosmo.hound.fit import step
+from orion.models.cosmo.grammar import order, render, tokens, vocab
+from orion.models.cosmo.hound.fit import Anchor, link, reference, steer
 from orion.models.cosmo.hound.net import Net
-from orion.models.cosmo.hound.pick import pick
+from orion.models.cosmo.hound.pick import draw
 from orion.models.cosmo.interpret import Message, at
 from orion.models.cosmo.mark import hit, ordered, price
 from orion.models.cosmo.tape import Tape
@@ -24,7 +25,8 @@ from orion.models.cosmo.trace.block import Block, SpanNote
 from orion.models.cosmo.turn import Walk, past
 from orion.orchestration.run import run
 
-_ATOMS = ("depth", "deal", "ticker", "fair", "index", "origin", "book")
+_GROUP = 16
+_CHAIN = 4
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,7 @@ def _follow(batches, symbol: int, hold_ms: int, tick: float, lr: float, log) -> 
     net = Net()
     net.fit_vocab()
     opt = torch.optim.Adam(net.parameters(), lr=lr)
+    anchor = Anchor(reference(net))
     tape = Tape()
     names = _Sides()
     walk = Walk()
@@ -63,10 +66,14 @@ def _follow(batches, symbol: int, hold_ms: int, tick: float, lr: float, log) -> 
 
     def _score(turn) -> None:
         nonlocal steps, hits, quiet, context, said
-        steps, hits, quiet, context, spoken = _learn(net, opt, tape, path, turn, context, hold_ms, tick, steps, hits, quiet)
-        if spoken:
+        before = steps
+        steps, hits, quiet, context, spoken = _learn(net, opt, anchor, tape, path, turn, context, hold_ms, tick, steps, hits, quiet)
+        if steps != before:
             said = spoken
-        if log is not None and spoken and steps % 10 == 0:
+            if log is not None:
+                log(rows, steps, hits, spoken)
+        elif spoken and log is not None and (quiet == 1 or quiet % 10 == 0):
+            said = spoken
             log(rows, steps, hits, spoken)
 
     def _flush(force: bool) -> None:
@@ -107,66 +114,78 @@ def _follow(batches, symbol: int, hold_ms: int, tick: float, lr: float, log) -> 
     return Ride(rows, len(walk.turns), steps, hits, quiet, said)
 
 
-def _learn(net, opt, tape, path, turn, context, hold_ms, tick, steps, hits, quiet):
-    open_names = _open(tape, turn, hold_ms)
-    proposal = _propose(net, context, open_names)
-    if proposal is None:
+def _learn(net, opt, anchor, tape, path, turn, context, hold_ms, tick, steps, hits, quiet):
+    graded, example = _graded(net, context, tape, path, turn, hold_ms)
+    if len(graded) < 2:
+        return steps, hits, quiet + 1, context, example
+    draws = [(sentences, reward) for sentences, reward, _said in graded]
+    moved = steer(net, opt, anchor, context, draws)
+    if not moved:
         return steps, hits, quiet + 1, context, ""
-    flag = _judge(tape, path, turn, proposal, hold_ms)
-    if flag is None:
-        return steps, hits, quiet + 1, context, ""
-    piece = _piece(proposal, flag)
-    step(net, opt, piece)
     for message in past([turn], turn.confirmed, tick):
         tape.append(message)
-    said = " ".join(render(order(term)) for term in proposal)
-    return steps + 1, hits + int(flag), quiet, piece, said
+    best = max(graded, key=lambda item: item[1])
+    return steps + 1, hits + sum(reward == 1.0 for _sentences, reward, _said in graded), quiet, _seen(graded), best[2]
 
 
-def _open(tape, turn, hold_ms: int) -> tuple[str, ...]:
-    """Price atoms that already have a number. The rule is not consulted."""
-    stamp = turn.at - hold_ms
-    if stamp < turn.origin_at:
-        return ()
-    found = []
-    for name in _ATOMS:
-        term = Term("book") if name == "book" else Term("leaf", (name,))
-        if at(term, tape, stamp) is not None:
-            found.append(name)
-    return tuple(found)
-
-
-def _propose(net, context: list[Block], open_names: tuple[str, ...]):
-    """Three prices from the net. The hit rule has not seen them yet."""
-    if len(open_names) < 3:
-        return None
+def _graded(net, context, tape, path, turn, hold_ms: int):
+    """Several draws. A draw that does not order stays out of the group."""
     names = vocab()
-    allowed = set(open_names)
-    dead: set[str] = set()
-    chosen = []
+    graded = []
+    example = ""
+    for _ in range(_GROUP):
+        spoken: list[Block] = []
 
-    def score(prefix, net=net, context=context, dead=dead, names=names, allowed=allowed):
-        with torch.no_grad():
-            raw = [float(value) for value in net.logits(context, prefix).detach()]
-        if prefix:
-            return raw
-        live = [value for name, value in zip(names, raw) if name in allowed and name not in dead]
-        floor = (max(live) if live else 0.0) - 30.0
-        masked = []
-        for name, value in zip(names, raw):
-            if name in allowed and name not in dead:
-                masked.append(value)
-            else:
-                masked.append(floor)
-        return masked
+        def score(prefix, spoken=spoken, context=context, net=net, names=names):
+            with torch.no_grad():
+                raw = net.logits(list(context) + spoken, prefix).detach()
+            if raw.shape[0] != len(names):
+                raise ValueError("one logit per token")
+            return [float(value) for value in raw]
 
-    for _ in range(3):
-        choice = pick(score, dead=dead, beam=4)
-        if choice.ask or choice.term is None or not price(choice.term):
-            return None
-        chosen.append(choice.term)
-        dead.add(render(order(choice.term)))
-    return tuple(chosen)
+        thought = []
+        for _step in range(_CHAIN):
+            term = draw(score, price=False)
+            if term is None:
+                break
+            thought.append(term)
+            spoken.append(link(tokens(term)))
+        prices = []
+        for _slot in range(3):
+            term = draw(score, price=True)
+            if term is None or not price(term):
+                prices = []
+                break
+            prices.append(term)
+            spoken.append(link(tokens(term)))
+        if len(prices) < 3:
+            example = _chain(thought, prices, "short")
+            continue
+        flag = _judge(tape, path, turn, tuple(prices), hold_ms)
+        if flag is None:
+            example = _chain(thought, prices, "unordered")
+            continue
+        sentences = tuple((tokens(term), False) for term in thought) + tuple((tokens(term), True) for term in prices)
+        said = _chain(thought, prices, "hit" if flag else "miss")
+        graded.append((sentences, 1.0 if flag else 0.0, said))
+    return graded, example
+
+
+def _chain(thought, prices, mark: str) -> str:
+    head = " ".join(render(order(term)) for term in thought)
+    tail = " ".join(render(order(term)) for term in prices)
+    body = f"{head} || {tail}".strip()
+    return f"{body} {mark}".strip()
+
+
+def _seen(graded) -> list[Block]:
+    blocks = []
+    for sentences, reward, _said in graded:
+        note = SpanNote((), reward, 0.0 if reward else 1.0)
+        for sentence in sentences:
+            words = sentence[0] if len(sentence) == 2 and isinstance(sentence[1], bool) else sentence
+            blocks.append(Block((), "learn", None, (), words, (note,), None, False, None, None, None, None))
+    return blocks
 
 
 def _judge(tape, path, turn, proposal, hold_ms: int) -> bool | None:
@@ -201,13 +220,6 @@ def _number(tape, term, stamp: int) -> float | None:
             return None
         return tape._value[stream][end - 1]
     return at(term, tape, stamp)
-
-
-def _piece(proposal, flag: bool) -> list[Block]:
-    score = 1.0 if flag else 0.0
-    miss = 0.0 if flag else 1.0
-    note = SpanNote((), score, miss)
-    return [Block((), "learn", None, (), tokens(term), (note,), None, False, None, None, None, None) for term in proposal]
 
 
 def _ahead(batches):

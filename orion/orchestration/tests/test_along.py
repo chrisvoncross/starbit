@@ -48,7 +48,7 @@ def test_a_short_move_has_no_mark_and_takes_no_step():
     assert ride.hits == 0
 
 
-def test_a_step_learns_the_proposal_the_rule_scored():
+def test_a_group_moves_by_the_distance_from_its_mean():
     depth = _depth(
         [
             (0, 0, 10.0, 1.0),
@@ -68,40 +68,63 @@ def test_a_step_learns_the_proposal_the_rule_scored():
         ]
     )
     deal = _deal([(0, 20.0, 1.0), (300, 21.0, 1.0), (600, 19.0, 1.0)])
-    from orion.models.cosmo.grammar import Term
-
-    proposal = (Term("leaf", ("depth",)), Term("book"), Term("leaf", ("deal",)))
     seen = []
-    real_step = along.step
-    real_propose = along._propose
+    real_steer = along.steer
+    real_graded = along._graded
 
-    def spy(net, opt, blocks, sharp=1.0, curve=None):
-        seen.append(blocks)
-        return real_step(net, opt, blocks, sharp, curve)
+    def spy(net, opt, anchor, context, draws):
+        seen.append(draws)
+        return real_steer(net, opt, anchor, context, draws)
 
-    along.step = spy
-    along._propose = lambda net, context, open_names: proposal
+    along.steer = spy
+    along._graded = lambda net, context, tape, path, turn, hold_ms: ([
+        ((("depth",), ("book",), ("deal",)), 1.0, "depth book deal"),
+        ((("hold", "book", "below"), ("book",), ("deal",)), 0.0, "hold(book,below) book deal"),
+    ], "")
     try:
         ride = _follow(iter([("deal", deal), ("depth", depth)]), 1, 200, 1.0, 1e-3, None)
     finally:
-        along.step = real_step
-        along._propose = real_propose
+        along.steer = real_steer
+        along._graded = real_graded
     assert ride.turns == 1
     assert ride.steps == 1
-    assert [block.sentence for block in seen[0]] == [("depth",), ("book",), ("deal",)]
-    assert seen[0][0].spans[0].score == float(ride.hits)
-    assert ("turn",) not in [block.sentence for block in seen[0]]
+    assert ride.hits == 1
+    assert seen[0][0][0] == (("depth",), ("book",), ("deal",))
+    assert seen[0][1][1] == 0.0
+    assert ("turn",) not in seen[0][0][0]
 
 
-def test_the_proposal_is_the_nets_order():
+def test_a_draw_can_build_a_price():
     from orion.models.cosmo.grammar import order, render, vocab
-    from orion.models.cosmo.hound.net import Net
+    from orion.models.cosmo.hound.pick import price_draw
 
-    net = Net()
-    net.fit_vocab()
-    open_names = ("depth", "deal", "book")
-    proposal = along._propose(net, [], open_names)
-    said = [render(order(term)) for term in proposal]
-    raw = net.logits([], ()).detach()
-    rank = {name: float(raw[index]) for index, name in enumerate(vocab())}
-    assert said == sorted(open_names, key=lambda name: rank[name], reverse=True)
+    names = vocab()
+
+    def score(prefix):
+        raw = [-100.0] * len(names)
+        if prefix == ():
+            raw[names.index("hold")] = 50.0
+        elif prefix == ("hold",):
+            raw[names.index("book")] = 50.0
+        elif prefix == ("hold", "book"):
+            raw[names.index("below")] = 50.0
+        return raw
+
+    assert render(order(price_draw(score))) == "hold(book,below)"
+
+
+def test_a_thought_can_be_a_sentence_that_is_not_a_price():
+    from orion.models.cosmo.grammar import order, render, vocab
+    from orion.models.cosmo.hound.pick import draw
+
+    names = vocab()
+
+    def score(prefix):
+        raw = [-100.0] * len(names)
+        if prefix == ():
+            raw[names.index("not")] = 50.0
+        elif prefix == ("not",):
+            raw[names.index("deal")] = 50.0
+        return raw
+
+    assert render(order(draw(score, price=False))) == "not(deal)"

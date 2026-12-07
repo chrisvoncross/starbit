@@ -1,7 +1,7 @@
 import torch
 
 from orion.models.cosmo.hound.decoder import Decoder
-from orion.models.cosmo.hound.fit import fit, step
+from orion.models.cosmo.hound.fit import Anchor, _policy, reference, steer
 from orion.models.cosmo.hound.mask import table
 from orion.models.cosmo.hound.memory import Memory
 from orion.models.cosmo.hound.net import Net
@@ -50,22 +50,63 @@ def test_the_mask_tensor_comes_from_the_grammar_and_a_past_token_ignores_the_fut
     assert torch.allclose(a[0, 0], b[0, 0])
 
 
-def test_a_step_keeps_the_same_memory():
+def test_a_flat_group_does_not_move_and_a_higher_score_gains():
+    from orion.models.cosmo.grammar import vocab
+
     net = Net()
     net.fit_vocab()
-    opt = torch.optim.Adam(net.parameters(), lr=1e-3)
-    blocks = [_block(), _block()]
-    step(net, opt, blocks[:1])
-    step(net, opt, blocks)
-    state = next(iter(opt.state.values()))
-    assert int(state["step"]) == 2
+    opt = torch.optim.Adam(net.parameters(), lr=1e-1)
+    anchor = Anchor(reference(net))
+    names = vocab()
+    flat = [( (("book",),), 1.0 ), ( (("deal",),), 1.0 )]
+    before = [parameter.detach().clone() for parameter in net.parameters()]
+    assert steer(net, opt, anchor, [], flat) is False
+    for old, parameter in zip(before, net.parameters()):
+        assert torch.equal(old, parameter)
+
+    def margin():
+        raw = net.logits([], ()).detach()
+        return float(raw[names.index("book")] - raw[names.index("deal")])
+
+    start = margin()
+    assert steer(net, opt, anchor, [], [( (("book",),), 1.0 ), ( (("deal",),), 0.0 )]) is True
+    assert margin() > start
+    assert int(next(iter(opt.state.values()))["step"]) == 1
+    assert not any(parameter.requires_grad for parameter in anchor.net.parameters())
 
 
-def test_fit_and_probe_run_and_a_repeat_surprises_less(tmp_path):
+def test_a_chain_of_sentences_still_takes_the_group_step():
+    net = Net()
+    net.fit_vocab()
+    opt = torch.optim.Adam(net.parameters(), lr=1e-1)
+    anchor = Anchor(reference(net))
+    hit = ((("not", "deal"), False), (("book",), True))
+    miss = ((("not", "deal"), False), (("deal",), True))
+    assert steer(net, opt, anchor, [], [(hit, 1.0), (miss, 0.0)]) is True
+
+
+def test_the_clip_keeps_a_large_step_inside_the_published_bound():
+    assert float(_policy(torch.tensor(100.0), torch.tensor(1.0))) == 11.0
+    assert float(_policy(torch.tensor(100.0), torch.tensor(-1.0))) == -100.0
+
+
+def test_the_reference_is_replaced_after_the_published_count():
+    net = Net()
+    net.fit_vocab()
+    anchor = Anchor(reference(net))
+    with torch.no_grad():
+        net.grip.weight.add_(1.0)
+    assert not torch.equal(net.grip.weight, anchor.net.grip.weight)
+    anchor.updates = 399
+    opt = torch.optim.Adam(net.parameters(), lr=1e-1)
+    assert steer(net, opt, anchor, [], [( (("book",),), 1.0 ), ( (("deal",),), 0.0 )]) is True
+    assert anchor.updates == 0
+    assert torch.equal(net.grip.weight, anchor.net.grip.weight)
+
+
+def test_fit_and_probe_run_and_a_repeat_surprises_less():
     net = Net()
     blocks = [_block()]
-    fit(net, blocks, steps=1, path=tmp_path / "stand.pt")
-    assert (tmp_path / "stand.pt").exists()
     counted = probe(net, blocks)
     assert set(counted) == {"cross", "number"}
     memory = Memory(4)

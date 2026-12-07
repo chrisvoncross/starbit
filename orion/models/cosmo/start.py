@@ -7,7 +7,6 @@ from pathlib import Path
 from orion.models.cosmo.forecast import Forecast
 from orion.models.cosmo.grammar import Term
 from orion.models.cosmo.hours import Hours
-from orion.models.cosmo.hound.fit import fit
 from orion.models.cosmo.hound.net import Net
 from orion.models.cosmo.islands import Islands
 from orion.models.cosmo.looks import Looks
@@ -54,18 +53,17 @@ def second(
     width: int = 32,
     layers: int = 2,
     heads: int = 4,
-    steps: int = 1,
-    lr: float = 1e-3,
 ) -> list[Block]:
     """One pass. The mouth is the searcher. The recorded values are the ones this pass used."""
     soldier.eval()
-    net = fit(Net(width, layers, heads), trail, steps=steps, lr=lr)
+    net = Net(width, layers, heads)
+    net.eval()
     def score(prefix, net=net, trail=trail):
         return [float(item) for item in net.logits(trail, prefix).detach()]
     done = play(trail, rows, hours, score, islands, book, usual, post=post, url=url, model=model, soldier=soldier, repeats=repeats, beam=beam)
     fresh = done[len(trail):]
     if fresh:
-        append(out, fresh, _used("second", hours, beam=beam, width=width, layers=layers, heads=heads, fit_steps=steps, fit_lr=lr, repeats=list(repeats), curve="1+abs(residual)", window="all"))
+        append(out, fresh, _used("second", hours, beam=beam, width=width, layers=layers, heads=heads, repeats=list(repeats), window="all"))
     return done
 
 

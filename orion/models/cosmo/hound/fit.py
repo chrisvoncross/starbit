@@ -1,120 +1,124 @@
-"""Ein Durchgang über die Spur. Danach ist der Cache neu. Trainiert wird der Satz, unter der Maske."""
+"""Die Gruppe. Mehrere Züge, eine feste Note, eine Referenz, ein Clip und eine KL."""
 
 from __future__ import annotations
 
-from pathlib import Path
+import copy
+from dataclasses import dataclass
 
 import torch
 
-from orion.models.cosmo.grammar import DEPTH, allows, opened, vocab
-from orion.models.cosmo.hound.encode import sequence
+from orion.models.cosmo.grammar import vocab
 from orion.models.cosmo.hound.net import Net
+from orion.models.cosmo.hound.pick import price_mask, sentence_slots
 from orion.models.cosmo.trace.block import Block
 
+# DeepSeek-R1, arXiv 2501.12948. Clip 10, KL coefficient 0.001, reference replaced every 400 updates.
+_CLIP = 10.0
+_KL = 0.001
+_REFRESH = 400
 
-def step(net: Net, opt, blocks: list[Block], sharp: float = 1.0, curve=None) -> Net:
-    """One update on this piece. The net and the step memory stay the ones passed in."""
-    if not blocks:
-        return net
+
+@dataclass
+class Anchor:
+    net: Net
+    updates: int = 0
+
+
+def reference(net: Net) -> Net:
+    """A frozen copy. It does not receive the update."""
+    twin = copy.deepcopy(net)
+    twin.eval()
+    for parameter in twin.parameters():
+        parameter.requires_grad_(False)
+    return twin
+
+
+def steer(net: Net, opt, anchor: Anchor, context: list[Block], draws: list[tuple[tuple[tuple[str, ...], ...], float]]) -> bool:
+    """One update. The spoken sentence is not a label. The direction is the clipped distance from the group, minus the KL to the reference."""
+    if len(draws) < 2:
+        return False
+    rewards = [reward for _sentences, reward in draws]
+    center = sum(rewards) / len(rewards)
+    spread = (sum((reward - center) ** 2 for reward in rewards) / len(rewards)) ** 0.5
+    advantages = [0.0 if spread == 0.0 else (reward - center) / spread for reward in rewards]
+    if all(item == 0.0 for item in advantages) and all(torch.equal(live, frozen) for live, frozen in zip(net.parameters(), anchor.net.parameters())):
+        return False
     net.fit_vocab()
+    anchor.net.fit_vocab()
     net.train()
-    ids, values, missing, allowed = sequence(blocks)
-    places = _places(blocks)
-    weight_of = curve or (lambda residual: 1.0 + abs(residual or 0.0))
     opt.zero_grad()
-    grip, number = net(ids, values, missing, allowed)
-    loss = _loss(grip[0], number[0], blocks, places, weight_of, sharp)
+    policy = None
+    divergence = None
+    used = 0
+    for (sentences, _reward), advantage in zip(draws, advantages):
+        new = _tokens(net, context, sentences, grad=True)
+        if new is None:
+            continue
+        old = _tokens(net, context, sentences, grad=False)
+        frozen = _tokens(anchor.net, context, sentences, grad=False)
+        if old is None or frozen is None or old.shape != new.shape or frozen.shape != new.shape:
+            continue
+        ratio = torch.exp(new.sum() - old.sum())
+        term = _policy(ratio, torch.tensor(advantage, dtype=new.dtype))
+        policy = term if policy is None else policy + term
+        divergence = _kl(new, frozen) if divergence is None else divergence + _kl(new, frozen)
+        used += 1
+    if policy is None or divergence is None or used == 0:
+        return False
+    loss = -(policy / used) + _KL * (divergence / used)
     loss.backward()
     opt.step()
-    return net
+    anchor.updates += 1
+    if anchor.updates >= _REFRESH:
+        anchor.net.load_state_dict(net.state_dict())
+        anchor.updates = 0
+    return True
 
 
-def fit(net: Net, blocks: list[Block], steps: int = 1, lr: float = 1e-3, path: Path | None = None, sharp: float = 1.0, curve=None) -> Net:
-    """One closed pass. The rate and the weight curve are parameters. Later hours do not choose them."""
-    if not blocks:
-        return net
-    net.fit_vocab()
-    opt = torch.optim.Adam(net.parameters(), lr=lr)
-    for _ in range(steps):
-        step(net, opt, blocks, sharp, curve)
-    net.eval()
-    net.cache = None
-    if path is not None:
-        torch.save(net.state_dict(), path)
-    return net
+def _policy(ratio: torch.Tensor, advantage: torch.Tensor) -> torch.Tensor:
+    clipped = ratio.clamp(1.0 - _CLIP, 1.0 + _CLIP)
+    return torch.minimum(ratio * advantage, clipped * advantage)
 
 
-def _places(blocks: list[Block]) -> list[tuple[int, int, int]]:
-    cursor = 0
-    found = []
+def _kl(new: torch.Tensor, frozen: torch.Tensor) -> torch.Tensor:
+    """Schulman's estimator, per token, then the mean. ``frozen`` carries no gradient."""
+    gap = frozen.detach() - new
+    return (torch.exp(gap) - gap - 1.0).mean()
+
+
+def link(tokens: tuple[str, ...]) -> Block:
+    """One sentence already spoken. It carries no grade yet."""
+    return Block((), "learn", None, (), tokens, (), None, False, None, None, None, None)
+
+
+def _pair(sentence) -> tuple[tuple[str, ...], bool]:
+    if len(sentence) == 2 and isinstance(sentence[0], tuple) and isinstance(sentence[1], bool):
+        return sentence
+    return sentence, True
+
+
+def _tokens(net: Net, context: list[Block], sentences, grad: bool):
     names = vocab()
-    for block_index, block in enumerate(blocks):
-        cursor += 1
-        for token_index, token in enumerate(block.sentence):
-            target = names.index(token) if token in names else None
-            found.append((block_index, cursor, token_index if target is not None else -1))
-            cursor += 1
-        cursor += 2 * len(block.spans) if block.spans else 1
-        cursor += 1
-    return found
-
-
-def _loss(grip, number, blocks: list[Block], places, curve, sharp: float):
-    names = vocab()
-    rows = []
-    targets = []
-    weights = []
-    numbers = []
-    truths = []
-    by_block: dict[int, list[int]] = {}
-    for block_index, block in enumerate(blocks):
-        by_block[block_index] = []
-        legal = _legal(block.sentence, names)
-        for token_index, token in enumerate(block.sentence):
-            if token not in names:
-                continue
-            by_block[block_index].append(token_index)
-    used = [item for item in places if item[2] >= 0]
-    if not used:
-        return grip.sum() * 0.0
-    for block_index, pos, token_index in used:
-        block = blocks[block_index]
-        legal = _legal(block.sentence, names)[token_index]
-        logits = grip[pos - 1].masked_fill(~legal, float("-inf"))
-        rows.append(logits)
-        targets.append(names.index(block.sentence[token_index]))
-        rest = _rest(block)
-        weights.append(curve(rest))
-        if token_index == len(block.sentence) - 1:
-            score = next((note.score for note in block.spans if note.score is not None), None)
-            numbers.append(number[pos])
-            truths.append([0.0 if score is None else score, 0.0 if rest is None else rest])
-    pred = torch.stack(rows)
-    target = torch.tensor(targets)
-    scale = torch.tensor(weights, dtype=pred.dtype)
-    ce = torch.nn.functional.cross_entropy(pred, target, reduction="none")
-    step = (ce * scale).mean()
-    if numbers:
-        got = torch.stack(numbers)
-        truth = torch.tensor(truths, dtype=got.dtype)
-        err = (got - truth).abs().mean(dim=-1)
-        gate = torch.exp(-(err.detach() ** 2) / (2.0 * sharp * sharp))
-        step = step + (gate * err).mean()
-    return step
-
-
-def _rest(block: Block) -> float | None:
-    found = [note.residual for note in block.spans if note.residual is not None]
-    if not found:
+    pieces = []
+    spoken = list(context)
+    grad_on = torch.enable_grad() if grad else torch.no_grad()
+    with grad_on:
+        for sentence in sentences:
+            tokens, as_price = _pair(sentence)
+            slots = sentence_slots(tokens, as_price)
+            if slots is None:
+                return None
+            prefix: tuple[str, ...] = ()
+            for token, (place, need) in zip(tokens, slots):
+                raw = net.logits(spoken, prefix)
+                legal = torch.tensor(price_mask(place, need, raw.shape[0]), dtype=torch.bool)
+                index = names.index(token)
+                if not bool(legal[index]):
+                    return None
+                masked = raw.masked_fill(~legal, float("-inf"))
+                pieces.append(torch.log_softmax(masked, dim=-1)[index])
+                prefix = prefix + (token,)
+            spoken.append(link(tokens))
+    if not pieces:
         return None
-    return max(found, key=abs)
-
-
-def _legal(sentence: tuple[str, ...], names: tuple[str, ...]) -> list[torch.Tensor]:
-    slots = (f"expr{DEPTH}",)
-    rows = []
-    for token in sentence:
-        place = slots[0]
-        rows.append(torch.tensor([allows(place, name) for name in names], dtype=torch.bool))
-        slots = opened(place, token) + slots[1:]
-    return rows
+    return torch.stack(pieces)

@@ -59,7 +59,6 @@ def test_a_zigzag_leaves_a_rest_and_the_searcher_is_the_mouth(tmp_path):
         post=post,
         url="http://llm",
         model="qwen",
-        steps=1,
     )
     assert len(done) > len(short)
     assert done[len(short)].origin == "check"
@@ -69,7 +68,6 @@ def test_a_zigzag_leaves_a_rest_and_the_searcher_is_the_mouth(tmp_path):
     recorded = parameters(out)
     assert recorded[0]["kind"] == "first" and recorded[0]["line_steps"] == 2
     assert recorded[1]["kind"] == "second"
-    assert recorded[1]["curve"] == "1+abs(residual)"
     assert recorded[1]["window"] == "all"
     assert recorded[1]["beam"] == 4
     assert recorded[1]["width"] == 32

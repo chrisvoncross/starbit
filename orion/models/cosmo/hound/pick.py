@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import math
+import random
 from dataclasses import dataclass
 
 from orion.models.cosmo.grammar import Term, allows, from_tokens, opened, order, render, vocab
+
+_PRICE_HEAD = frozenset({"book", "depth", "deal", "ticker", "fair", "index", "origin", "hold", "extreme", "first", "gate"})
 
 
 @dataclass(frozen=True)
@@ -91,6 +94,93 @@ def pick(score, dead: set[str] | None = None, beam: int = 4) -> Choice:
         gap = best.killed_logit - best.legal
         return Choice(True, term, best.tokens, best.killed, best.legal, best.killed_logit, gap)
     return Choice(False, term, best.tokens, None, None, None, None)
+
+
+def draw(score, price: bool = False) -> Term | None:
+    """One sentence from the distribution. ``price`` keeps the sentence a price."""
+    names = vocab()
+    tokens: list[str] = []
+    slots = [("expr4", price)]
+    for _ in range(64):
+        if not slots:
+            break
+        place, need = slots.pop(0)
+        logits = [float(value) for value in score(tuple(tokens))]
+        if len(logits) != len(names):
+            raise ValueError("one logit per token")
+        legal = _legal(names, place, need, logits)
+        if not legal:
+            return None
+        peak = max(logits[index] for index in legal)
+        weights = [math.exp(logits[index] - peak) for index in legal]
+        chosen = random.choices(legal, weights=weights, k=1)[0]
+        token = names[chosen]
+        tokens.append(token)
+        slots = list(_follow(token, place, need)) + slots
+    if slots:
+        return None
+    try:
+        return from_tokens(tuple(tokens))
+    except ValueError:
+        return None
+
+
+def price_draw(score) -> Term | None:
+    """One price sentence from the distribution. The hit rule has not seen it."""
+    return draw(score, price=True)
+
+
+def sentence_slots(tokens: tuple[str, ...], price: bool = False) -> tuple[tuple[str, bool], ...] | None:
+    """The slot of each token. ``None`` when the walk does not match."""
+    names = vocab()
+    slots = [("expr4", price)]
+    found: list[tuple[str, bool]] = []
+    for token in tokens:
+        if token not in names or not slots:
+            return None
+        place, need = slots.pop(0)
+        if token not in {names[index] for index in _legal(names, place, need, [0.0] * len(names))}:
+            return None
+        found.append((place, need))
+        slots = list(_follow(token, place, need)) + slots
+    if slots:
+        return None
+    return tuple(found)
+
+
+def price_slots(tokens: tuple[str, ...]) -> tuple[tuple[str, bool], ...] | None:
+    """The slot of each token in a price draw. ``None`` when the walk does not match."""
+    return sentence_slots(tokens, True)
+
+
+def price_mask(place: str, need: bool, size: int) -> list[bool]:
+    """Which vocab entries can stand in this slot of a price draw."""
+    names = vocab()
+    if size != len(names):
+        raise ValueError("one logit per token")
+    return [index in set(_legal(names, place, need, [0.0] * size)) for index in range(size)]
+
+
+def _legal(names: tuple[str, ...], place: str, need: bool, logits: list[float]) -> list[int]:
+    legal = []
+    for index, token in enumerate(names):
+        if not allows(place, token):
+            continue
+        if need and place.startswith("expr") and token not in _PRICE_HEAD:
+            continue
+        if not math.isfinite(logits[index]):
+            continue
+        legal.append(index)
+    return legal
+
+
+def _follow(token: str, place: str, need: bool) -> tuple[tuple[str, bool], ...]:
+    slots = opened(place, token)
+    if token == "gate":
+        return ((slots[0], False), (slots[1], need))
+    if need and token in ("hold", "extreme", "first"):
+        return tuple((slot, slot.startswith("expr")) for slot in slots)
+    return tuple((slot, False) for slot in slots)
 
 
 def _fresh(tokens: tuple[str, ...], dead: set[str]) -> bool:
