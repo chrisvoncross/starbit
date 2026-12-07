@@ -19,53 +19,59 @@ class Turn:
     scale: float
 
 
-def find(messages: list[Message], q: float = 2.0, hold_ms: int = 200, tick: float = 1.0) -> list[Turn]:
-    """A turn is an extreme of one run. The scale is that run. The counter-move holds."""
+def find(messages: list[Message], hold_ms: int = 200, tick: float = 1.0) -> list[Turn]:
+    """A turn is the extreme. The other way holds. The size is not a gate."""
     if not messages:
         return []
     if any(message.symbol != messages[0].symbol for message in messages):
         raise ValueError("one symbol")
-    if q <= 0 or hold_ms < 0 or tick <= 0:
-        raise ValueError("q, the hold and the tick are declared")
-    pts = prices(messages)
-    if len(pts) < 2:
-        return []
-    symbol = messages[0].symbol
-    found: list[Turn] = []
-    start = 0
-    direction = 0
-    peak = 0
-    index = 1
-    while index < len(pts):
-        price = pts[index][1]
-        origin = pts[start][1]
-        if direction == 0:
-            scale = max(float(tick), _mad([item[1] for item in pts[start : index + 1]]))
-            if abs(price - origin) >= q * scale:
-                direction = 1 if price > origin else -1
-                peak = index
-            index += 1
-            continue
-        top = pts[peak][1]
-        if (price - top) * direction >= 0:
-            peak = index
-            index += 1
-            continue
-        scale = max(float(tick), _mad([item[1] for item in pts[start : peak + 1]]))
-        if (top - price) * direction < q * scale:
-            index += 1
-            continue
-        limit = top - direction * q * scale
-        confirmed = _hold(pts, index, limit, hold_ms, below=direction == 1)
-        if confirmed is None:
-            index += 1
-            continue
-        found.append(Turn(symbol, pts[peak][0], top, confirmed, origin, pts[start][0], scale))
-        start = peak
-        direction = -direction
-        peak = start
-        continue
-    return found
+    return find_points(prices(messages), messages[0].symbol, hold_ms, tick)
+
+
+class Walk:
+    """One pass over a path that can grow. A new point continues where the last call stopped."""
+
+    def __init__(self) -> None:
+        self.start = 0
+        self.direction = 0
+        self.peak = 0
+        self.index = 1
+        self.turns: list[Turn] = []
+
+    def extend(self, points: list[tuple[int, float]], symbol: int, hold_ms: int = 200, tick: float = 1.0, closed: bool = False) -> None:
+        if hold_ms < 0 or tick <= 0:
+            raise ValueError("the hold and the tick are declared")
+        while self.index < len(points):
+            price = points[self.index][1]
+            if self.direction == 0:
+                if price != points[self.start][1]:
+                    self.direction = 1 if price > points[self.start][1] else -1
+                    self.peak = self.index
+                self.index += 1
+                continue
+            top = points[self.peak][1]
+            if (price - top) * self.direction >= 0:
+                self.peak = self.index
+                self.index += 1
+                continue
+            confirmed = _hold(points, self.index, top, hold_ms, high=self.direction == 1)
+            if confirmed is None or confirmed < 0:
+                if confirmed is None and not closed:
+                    return
+                self.index += 1
+                continue
+            scale = max(float(tick), _mad([item[1] for item in points[self.start : self.peak + 1]]))
+            self.turns.append(Turn(symbol, points[self.peak][0], top, confirmed, points[self.start][1], points[self.start][0], scale))
+            self.start = self.peak
+            self.direction = -self.direction
+            self.peak = self.start
+
+
+def find_points(points: list[tuple[int, float]], symbol: int, hold_ms: int = 200, tick: float = 1.0) -> list[Turn]:
+    """The same turns as ``find``, read off a price path."""
+    walk = Walk()
+    walk.extend(points, symbol, hold_ms, tick, closed=True)
+    return walk.turns
 
 
 def prices(messages: list[Message]) -> list[tuple[int, float]]:
@@ -94,18 +100,6 @@ def prices(messages: list[Message]) -> list[tuple[int, float]]:
     return [(message.recv_ms, message.value) for message in sorted(messages, key=lambda item: item.recv_ms) if message.stream == "deal"]
 
 
-def y_of(turns: list[Turn], path: list[tuple[int, float]], t: int, hold_ms: int, tick: float) -> tuple[Turn, float] | None:
-    """One voice per turn. t is the origin of that run. y is the tick distance from the mid there."""
-    for turn in turns:
-        if turn.origin_at != t or turn.confirmed < t + hold_ms:
-            continue
-        mid = _at(path, t)
-        if mid is None:
-            return None
-        return turn, (turn.price - mid) / tick
-    return None
-
-
 def past(turns: list[Turn], t: int, tick: float) -> list[Message]:
     """Turn, origin and scale whose confirmation is already at or before t."""
     rows: list[Message] = []
@@ -125,24 +119,13 @@ def _mad(values: list[float]) -> float:
     return median(diffs)
 
 
-def _at(path: list[tuple[int, float]], t: int) -> float | None:
-    value = None
-    for stamp, price in path:
-        if stamp > t:
-            break
-        value = price
-    return value
-
-
-def _hold(path: list[tuple[int, float]], start: int, limit: float, hold_ms: int, below: bool) -> int | None:
+def _hold(path: list[tuple[int, float]], start: int, extreme: float, hold_ms: int, high: bool) -> int | None:
+    """The confirmation time. ``None`` means the path has not reached it yet."""
     begin = path[start][0]
     for stamp, price in path[start:]:
-        violated = price > limit if below else price < limit
-        if stamp < begin + hold_ms:
-            if violated:
-                return None
-            continue
+        violated = price >= extreme if high else price <= extreme
         if violated:
-            return None
-        return begin + hold_ms
+            return -1
+        if stamp >= begin + hold_ms:
+            return begin + hold_ms
     return None

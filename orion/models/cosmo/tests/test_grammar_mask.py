@@ -1,6 +1,7 @@
 from orion.models.cosmo.grammar import (
     ASK,
     admit,
+    allows,
     atoms,
     depth,
     depth_one,
@@ -43,6 +44,20 @@ def test_plus_has_one_order_and_the_mask_has_no_ask():
     assert render(from_tokens(tokens(parse("first(deal,time(book))")))) == "first(deal,time(book))"
     assert depth(parse("first(deal,time(book))")) == 1
     assert depth(parse("log(deal)")) == 1
+    assert depth(parse("root(deal)")) == 1
+    assert depth(parse("factor(deal,0.5)")) == 1
+    assert render(from_tokens(tokens(parse("factor(deal,0.5)")))) == "factor(deal,0.5)"
+    assert render(from_tokens(tokens(parse("shift(root(deal),2)")))) == "shift(root(deal),2)"
+    assert allows("expr1", "root")
+    assert allows("expr1", "hold")
+    assert allows("expr1", "latch")
+    assert not allows("expr1", "factor")
+    assert not allows("expr1", "shift")
+    assert not allows("expr1", "recur")
+    assert not allows("expr1", "step")
+    assert render(from_tokens(tokens(parse("hold(deal,below)")))) == "hold(deal,below)"
+    assert render(from_tokens(tokens(parse("latch(deal,turn)")))) == "latch(deal,turn)"
+    assert render(from_tokens(tokens(parse("step(not(deal),turn,1,1,3)")))) == "step(not(deal),turn,1,1,3)"
 
 
 def test_an_abbreviation_is_the_sentence_that_already_ran():

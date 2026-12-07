@@ -38,8 +38,8 @@ def test_a_zigzag_leaves_a_rest_and_the_searcher_is_the_mouth(tmp_path):
     quantity = tokens(parse("sum(size(deal),time(deal))"))
     chosen = next(block for block in trail if block.sentence == marked)
     amount = next(block for block in trail if block.sentence == quantity)
-    assert chosen.spans[0].residual is not None and chosen.spans[1].residual is not None
-    assert amount.spans[0].residual is not None and amount.spans[1].residual is not None
+    assert chosen.spans[0].residual is None and chosen.spans[1].residual is None
+    assert amount.spans[0].residual is None and amount.spans[1].residual is None
     assert chosen.spans[0].score is None and chosen.verdict is None
 
     def post(_url, _payload):

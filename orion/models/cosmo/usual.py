@@ -1,4 +1,4 @@
-"""Die dumme Linie. Der Median der Tick-Distanz je Markt in den Lernstunden."""
+"""Der Median einer Zahlenliste. Er ist nicht die Zahl, die eine Marke behält."""
 
 from __future__ import annotations
 

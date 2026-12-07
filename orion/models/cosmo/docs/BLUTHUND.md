@@ -44,13 +44,11 @@ FunSearch (Nature 2024) und AlphaEvolve (arXiv 2506.13131) lassen ein Sprachmode
 
 ## Das Ziel, an dem er lernt
 
-Der Preis der nächsten bestätigten Wende. Das Band ist unregelmäßig: Depth, Deal, Ticker, Fair, Index, Funding. Die Uhr ist `recv_ms`. Nichts in der Zeile liegt nach `t`.
+Drei Preise, Entry, Stop und Exit, aus drei Lesarten. Das Band ist unregelmäßig: Depth, Deal, Ticker, Fair, Index, Funding. Die Uhr ist `recv_ms`. Nichts in der Zeile liegt nach `t`. Der Exit liegt jenseits des Entry, der Stop dahinter.
 
-Die Bestätigung liegt mindestens 200 ms nach `t`. Die Gegenbewegung hält selbst mindestens 200 ms und läuft um das `q`-fache der Skala zurück. `q` startet bei 2. Die Skala ist die MAD der Tick-Abstände, mindestens ein Tick.
+Eine Wende ist der Druck, der das Hoch oder Tief setzt und danach mindestens 200 ms die andere Richtung hält. Die Größe ist egal. Eine Gegenbewegung unter 200 ms ist keine Stimme. Welche Wende genommen wird, bleibt frei.
 
-Die Prüfung ist der Pinball bei 0.5 der Tick-Distanz gegen den Median der Wenden dieses Marktes in den Lernstunden. Das ist die dumme Linie. Eine Zahl über null schlägt sie. Bei 0.5 ist der Pinball der halbe Betrag des Fehlers. `judge.skill` rechnet deshalb je Stimme 1 minus Fehler durch Fehler der dummen Linie und nimmt den Median der Stimmen.
-
-Eine Wende hat ein `y`: die Tick-Distanz dieser Wende von der Mitte bei `t`. Schweigt das Tor an jedem Punkt dieser Wende, fällt die Stimme weg. Zwei Inseln werden getrennt gezählt. Ein Preis aus zwei Inseln entsteht nicht.
+Die Prüfung ist die Trefferquote der Feuer. Ein Feuer, das mindestens 200 ms vor dem Druck steht, den Entry und den Exit strikt durchstößt und den Stop nicht, zählt. Schweigt eine Lesart, gibt es keine Stimme. Die Folge ist der Zuschlag: der Exit dieser Feuer ist der Entry der nächsten, und der Stop der nächsten ist der Entry dieser. Nur Feuer werden verkettet. Zwei Inseln werden getrennt gezählt. Ein Preis aus zwei Inseln entsteht nicht. Die Tick-Distanz behält die Marke nicht.
 
 Die mittleren Stunden töten und behalten. Eine Stimme ist eine Wende eines Marktes. Weniger als zwei Wiederholungen behalten nichts. Gleichstand behält nichts. Die letzten Stunden werden einmal geöffnet und wählen nichts.
 
@@ -100,7 +98,7 @@ Ein unabhängiger Nachbau von Titans (arXiv 2510.09551) nennt fehlenden Code der
 
 Die erste Spur schreiben die Lernstunden. Ein Zug aus der Grammatik schreibt sie nicht. Dieser Durchgang läuft einmal. Er setzt niemanden auf eine Insel.
 
-Gelesen werden die Blätter: die Zahl, die der Strom an dieser Stelle schon ist. Die Linie der Blätter ist die Quantilregression dieser Zahlen auf die Tick-Distanz der Wende, Pinball bei 0.5. Der Rest eines Blattes ist der Rest dieser Linie ohne das Blatt. Der erste Griff ist das Blatt, ohne das dieser Rest am stärksten wächst. Bei Gleichstand trägt kein einzelnes Blatt. Ab Tiefe 1 ist der Rest der Rest der Linie auf dem Bild dieses Satzes. Dieselbe Linie ist später die Bremse. Die Blatt-Linie bleibt der erste Rest. Danach wird jede legale Lesart der Tiefe 1 einmal gemessen.
+Gelesen werden die Blätter: die Zahl, die der Strom an dieser Stelle schon ist. Die Linie der Blätter ist die Quantilregression dieser Zahlen auf den Fehlschlag der drei Preise, Pinball bei 0.5. Vorn wird sie angepasst, hinten wird der Rest gezählt. Ohne Marke wird die Spitze nicht angepasst. Der Rest eines Blattes ist der Rest dieser Linie ohne das Blatt. Der erste Griff ist das Blatt, ohne das dieser Rest am stärksten wächst. Bei Gleichstand trägt kein einzelnes Blatt. Ab Tiefe 1 ist der Rest der Rest der Linie auf dem Bild dieses Satzes. Dieselbe Linie ist später die Bremse. Die Blatt-Linie bleibt der erste Rest. Danach wird jede legale Lesart der Tiefe 1 einmal gemessen.
 
 Drei Setzungen kommen dazu. Keine ist eine Messung.
 
@@ -162,7 +160,7 @@ Der Cache hält die Schlüssel und Werte der bisherigen Blöcke. Er gilt, solang
 
 ### 3. Harte Maske
 
-Das Vokabular ist die Grammatik aus `grammar.py`: 14 Griffe, 9 Blätter, 4 Wörter. `first` ist der erste Wert seit einer Uhr. `log` ist der natürliche Logarithmus. `size` liest die Menge eines Blattes. `time` hat zwei Stelligkeiten und braucht zwei Token. Der Satz steht in Vorordnung. Er endet, wenn der Baum voll ist.
+Das Vokabular ist die Grammatik aus `grammar.py`: 21 Griffe, 9 Blätter, 4 Wörter. `first` ist der erste Wert seit einer Uhr. `log` ist der natürliche Logarithmus. `root` ist die Wurzel. `size` liest die Menge eines Blattes. `factor` multipliziert einen Satz mit einer geschriebenen Zahl. `shift` nimmt den Wert, der so viele Punkte der eigenen Reihe zurückliegt, wie die Zahl sagt. `recur` mischt den aktuellen Wert mit dem vorherigen, die Zahl steht im Satz. `hold` behält die letzte Antwort, bis der neue Wert strikt auf der genannten Seite liegt. `latch` bleibt an, bis der zweite Satz es ausmacht. `step` zählt eine geschriebene Zahl hoch bis zu einer dritten und fällt auf den Start zurück. Die Zahlen in `factor`, `shift`, `recur` und `step` sind keine Token. Der Strahl setzt sie nicht. `time` hat zwei Stelligkeiten und braucht zwei Token. Der Satz steht in Vorordnung. Er endet, wenn der Baum voll ist.
 
 An jeder Stelle setzt die Maske jedes verbotene Token auf keine Masse. Erlaubt ist ein Token nur, wenn der Satz danach noch innerhalb der Tiefe 4 zu Ende geht. Die Maske hängt nur an der Art des offenen Platzes und an der Resttiefe. Das ist eine endliche Tabelle: Platz mal Resttiefe mal Token. Die Maske ist dieser Tensor. Seine Einträge kommen aus `grammar.py` und aus keiner zweiten Stelle. Eine Grammatik-Bibliothek für Sprachmodelle wird nicht eingebaut.
 
@@ -238,8 +236,8 @@ Eine Aufgabe je Datei. Alles liegt unter `orion/models/cosmo/`. Ein Test je Modu
 | `turn.py` | Findet die bestätigte Wende: Extrem, Skala des Laufs, Gegenbewegung, Bestätigung. Gibt `turn`, `confirmed` und `y` für `judge.Row`. Das einzige Modul, das hinter `t` liest. |
 | `hours.py` | Schneidet Lernstunden vorn, Lernstunden hinten, mittlere und letzte Stunden auf `recv_ms`. |
 | `looks.py` | Zählt jeden Blick auf die mittleren Stunden und hält die Zahl auf Platte. Verweigert den zweiten Blick auf die letzten Stunden. |
-| `usual.py` | Der Median der Tick-Distanz der Wenden je Markt in den Lernstunden. Die dumme Linie für `judge.skill`. |
-| `line.py` | Die Quantilregression bei 0.5. Passt vorn an, nennt Preis und Rest. |
+| `usual.py` | Der Median einer Zahlenliste. Er behält die Marke nicht. |
+| `line.py` | Die Quantilregression bei 0.5 auf den Fehlschlag der drei Preise. Passt vorn an, der Rest wird hinten gezählt. |
 | `sweep.py` | Führt viele Sätze in einem Durchgang über das Band aus. Liefert dieselbe Zahl wie `interpret.interpret`. Ein Test vergleicht beide. |
 | `round.py` | Eine Runde. Der Mund ist `hound.pick`. Ein Satz wird ausgeführt, der Preis genannt, gerichtet, notiert, der Block angehängt. Ist der Zug `ask`, wird dieser Block nicht gerichtet. Er ist ein Lehrblock. Der Kandidat wird der nächste Versuch und wie jeder Satz gezählt. `voice/read.py` baut den Wunsch, `voice/ask.py` holt den Kandidaten, `voice/run.py` führt einen Körper aus. |
 
@@ -257,7 +255,7 @@ Eine Aufgabe je Datei. Alles liegt unter `orion/models/cosmo/`. Ein Test je Modu
 | Datei | Aufgabe |
 |---|---|
 | `hound/mask.py` | Baut aus `grammar.py` den Bool-Tensor: Platz mal Resttiefe mal Token. `ask` steht nicht darin. Die Logits vor der Maske bleiben für `pick` erhalten. |
-| `hound/encode.py` | Macht aus Blöcken Tensoren: Token, skalierte Zahlen, Marken für Fehlendes. |
+| `hound/encode.py` | Macht aus Blöcken Tensoren: Token, skalierte Zahlen, Marken für Fehlendes. Jede Zahl nimmt Median und Streuung nur aus den Zahlen, die diese Stelle lesen darf. Eine spätere Zahl verschiebt eine frühere nicht. |
 | `hound/pool.py` | Der Mengen-Encoder. Lagezahlen hinein, Lagevektor heraus. Stelle 1. |
 | `hound/decoder.py` | Die block-kausalen Schichten mit Cache. Stelle 2. |
 | `hound/net.py` | Setzt Encoder, Decoder, Maske und die zwei Köpfe zu einem Modul zusammen. |

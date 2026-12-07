@@ -1,10 +1,8 @@
-"""Eine Runde. Ein Satz wird gezählt. ``ask`` wird nicht gezählt. Der Kandidat ist der nächste Versuch."""
+"""Eine Runde. Eine Marke wird gezählt. ``ask`` wird nicht gezählt. Der Kandidat ist der nächste Versuch."""
 
 from __future__ import annotations
 
 import time
-
-import torch
 
 from orion.models.cosmo.forecast import Forecast
 from orion.models.cosmo.grammar import DEPTH, Term, depth, from_tokens, order, parse, render
@@ -13,12 +11,10 @@ from orion.models.cosmo.hound.pick import Choice, pick
 from orion.models.cosmo.interpret import Message, interpret, series
 from orion.models.cosmo.islands import Islands
 from orion.models.cosmo.judge import Row, keeps, skill
-from orion.models.cosmo.line import fit
-from orion.models.cosmo.line import residual as line_residual
 from orion.models.cosmo.looks import Looks
+from orion.models.cosmo.mark import follow, hit, lines, ordered
 from orion.models.cosmo.trace.block import Block, SpanNote
-from orion.models.cosmo.turn import find, past
-from orion.models.cosmo.usual import median
+from orion.models.cosmo.turn import find, past, prices
 from orion.models.cosmo.voice.ask import propose
 from orion.models.cosmo.voice.fold import body
 from orion.models.cosmo.voice.read import text
@@ -44,15 +40,35 @@ def play(
     repeats: list[float] | None = None,
     line_steps: int = 800,
     line_lr: float = 0.05,
+    entry: Term | None = None,
+    stop: Term | None = None,
+    exit: Term | None = None,
 ) -> list[Block]:
-    if sentence is None:
-        choice = pick(score, dead=_dead(blocks), beam=beam)
-        if choice.ask:
-            return _ask(blocks, messages, hours, score, islands, book, usual, choice, post, url, model, soldier, tick, hold_ms, beam, repeats, line_steps, line_lr)
-        sentence = choice.term
-    if sentence is None:
+    del usual, soldier, line_steps, line_lr
+    if entry is not None and stop is not None and exit is not None:
+        return _score(blocks, messages, hours, islands, book, entry, stop, exit, None, None, tick, hold_ms, repeats)
+    if sentence is not None and entry is not None and stop is not None:
+        return _score(blocks, messages, hours, islands, book, entry, stop, sentence, None, None, tick, hold_ms, repeats)
+    if sentence is not None:
+        return _unmarked(blocks, sentence)
+    choice = pick(score, dead=_dead(blocks), beam=beam)
+    if choice.ask:
+        return _ask(blocks, messages, hours, score, islands, book, choice, post, url, model, tick, hold_ms, beam, repeats, None, None)
+    if choice.term is None:
         return blocks
-    return _score(blocks, messages, hours, islands, book, usual, sentence, soldier, tick, hold_ms, repeats, line_steps, line_lr)
+    entry = choice.term
+    second = pick(score, dead=_dead(blocks) | {render(order(entry))}, beam=beam)
+    if second.ask:
+        return _ask(blocks, messages, hours, score, islands, book, second, post, url, model, tick, hold_ms, beam, repeats, entry, None)
+    if second.term is None:
+        return blocks
+    stop = second.term
+    third = pick(score, dead=_dead(blocks) | {render(order(entry)), render(order(stop))}, beam=beam)
+    if third.ask:
+        return _ask(blocks, messages, hours, score, islands, book, third, post, url, model, tick, hold_ms, beam, repeats, entry, stop)
+    if third.term is None:
+        return blocks
+    return _score(blocks, messages, hours, islands, book, entry, stop, third.term, None, None, tick, hold_ms, repeats)
 
 
 def exam(stand: str, book: Looks, soldier_skill: float | None, line_skill: float | None) -> str:
@@ -63,7 +79,7 @@ def exam(stand: str, book: Looks, soldier_skill: float | None, line_skill: float
     return result
 
 
-def _ask(blocks, messages, hours, score, islands, book, usual, choice: Choice, post, url, model, soldier, tick, hold_ms, beam, repeats, line_steps, line_lr) -> list[Block]:
+def _ask(blocks, messages, hours, score, islands, book, choice: Choice, post, url, model, tick, hold_ms, beam, repeats, entry: Term | None, stop: Term | None) -> list[Block]:
     closed = _closed(blocks)
     residual = _known_residual(blocks, choice.tokens)
     block = Block(closed, "check", None, (), choice.tokens, (SpanNote(closed, None, residual),), None, True, choice.killed, choice.legal, choice.killed_logit, choice.gap)
@@ -79,90 +95,131 @@ def _ask(blocks, messages, hours, score, islands, book, usual, choice: Choice, p
             return trail
         if depth(sentence) > DEPTH or render(sentence) in _dead(trail):
             return trail
-        return play(trail, messages, hours, score, islands, book, usual, post, url, model, soldier, tick, hold_ms, beam, sentence, repeats, line_steps, line_lr)
+        return play(trail, messages, hours, score, islands, book, {}, post, url, model, None, tick, hold_ms, beam, sentence, repeats, entry=entry, stop=stop)
     try:
-        return _body(trail, messages, hours, islands, book, usual, name, payload, choice.term, soldier, tick, hold_ms, repeats, line_steps, line_lr)
+        return _body(trail, messages, hours, islands, book, name, payload, choice.term, entry, stop, tick, hold_ms, repeats)
     except ValueError:
         return trail
 
 
-def _body(blocks, messages, hours, islands, book, usual, name, source, discarded: Term | None, soldier, tick, hold_ms, repeats, line_steps, line_lr) -> list[Block]:
-    if discarded is None:
-        return blocks
-    rows = _voices(messages, hours, discarded, soldier, tick, hold_ms, source)
-    return _note(blocks, messages, hours, islands, book, usual, discarded, rows, source=source, name=name, repeats=repeats, tick=tick, hold_ms=hold_ms, line_steps=line_steps, line_lr=line_lr)
+def _body(blocks, messages, hours, islands, book, name, source, discarded: Term | None, entry: Term | None, stop: Term | None, tick, hold_ms, repeats) -> list[Block]:
+    if discarded is None or entry is None or stop is None:
+        return _unmarked(blocks, discarded)
+    return _score(blocks, messages, hours, islands, book, entry, stop, discarded, source, name, tick, hold_ms, repeats)
 
 
-def _score(blocks, messages, hours, islands, book, usual, sentence: Term, soldier, tick, hold_ms, repeats, line_steps, line_lr) -> list[Block]:
-    turns = find(messages, hold_ms=hold_ms, tick=tick) if messages else []
+def _unmarked(blocks, sentence: Term | None) -> list[Block]:
     closed = _closed(blocks)
-    if _empty(sentence, messages, hours, turns, tick):
-        block = Block(closed, "check", None, (), _tokens(sentence), (SpanNote(closed, None, None),), "dead", False, None, None, None, None)
-        return [*blocks, block]
-    rows = _voices(messages, hours, sentence, soldier, tick, hold_ms, None)
-    return _note(blocks, messages, hours, islands, book, usual, sentence, rows, source=None, name=None, repeats=repeats, tick=tick, hold_ms=hold_ms, line_steps=line_steps, line_lr=line_lr)
+    tokens = _tokens(sentence) if sentence is not None else ()
+    block = Block(closed, "check", None, (), tokens, (SpanNote(closed, None, None),), "dead", False, None, None, None, None)
+    return [*blocks, block]
 
 
-def _voices(messages, hours: Hours, sentence: Term, soldier: Forecast | None, tick: float, hold_ms: int, source: str | None) -> list[Row]:
+def _score(blocks, messages, hours, islands, book, entry: Term, stop: Term, exit: Term, source: str | None, name: str | None, tick, hold_ms, repeats) -> list[Block]:
+    turns = find(messages, hold_ms=hold_ms, tick=tick) if messages else []
+    if _empty(entry, stop, exit, messages, hours, turns, tick, source):
+        return _dead_block(blocks, entry, stop, exit, name)
+    rows, marks = _voices(messages, hours, entry, stop, exit, turns, tick, hold_ms, source)
+    return _note(blocks, islands, book, entry, stop, exit, rows, marks, source, name, repeats, hours)
+
+
+def _voices(messages, hours: Hours, entry: Term, stop: Term, exit: Term, turns, tick: float, hold_ms: int, source: str | None):
     if not messages:
-        return []
-    turns = find(messages, hold_ms=hold_ms, tick=tick)
+        return [], []
+    path = prices(messages)
     rows: list[Row] = []
+    marks: list[tuple[float, float, float]] = []
     for turn in turns:
         if hours.role(turn.origin_at) != "middle" or hours.role(turn.confirmed) != "middle":
             continue
-        if soldier is None:
-            raise ValueError("the soldier is fitted on the learn hours")
-        soldier.eval()
-        visible = [message for message in messages if message.recv_ms <= turn.origin_at]
-        visible.extend(past(turns, turn.origin_at, tick))
-        started = time.perf_counter()
-        points = series(sentence, visible, turn.origin_at)
-        spent = time.perf_counter() - started
-        if source is None:
-            number = interpret(sentence, visible, turn.origin_at)
-            guess = _soldier(soldier, points)
-        else:
-            number = run(source, points, max(spent * 10.0, 2.0))
-            guess = None if number is None else _soldier(soldier, ((turn.origin_at, number),))
-        if number is None or guess is None:
+        placed = _place(entry, stop, exit, messages, turns, path, turn, tick, hold_ms, source)
+        if placed is None:
             continue
-        rows.append(Row(turn.symbol, turn.at, turn.confirmed, (turn.price - turn.origin) / tick, guess))
-    return rows
+        at, asked, protected, target = placed
+        flag = hit(path, at, asked, protected, target, turn.at, turn.confirmed, hold_ms)
+        rows.append(Row(turn.symbol, turn.at, turn.confirmed, 1.0 if flag else 0.0))
+        marks.append((asked, protected, target))
+    return rows, marks
 
 
-def _empty(sentence: Term, messages, hours: Hours, turns, tick: float) -> bool:
-    seen: set[float] = set()
-    for turn in turns:
-        if not hours.learn(turn.origin_at):
+def _place(entry, stop, exit, messages, turns, path, turn, tick, hold_ms, source):
+    latest = None
+    for stamp, _price in path:
+        if stamp < turn.origin_at or stamp > turn.at - hold_ms:
             continue
-        visible = [message for message in messages if message.recv_ms <= turn.origin_at]
-        visible.extend(past(turns, turn.origin_at, tick))
-        number = interpret(sentence, visible, turn.origin_at)
-        if number is not None:
-            seen.add(number)
-    return len(seen) < 2
+        visible = [message for message in messages if message.recv_ms <= stamp]
+        visible.extend(past(turns, stamp, tick))
+        named = _named(entry, stop, exit, visible, stamp, source)
+        if named is None:
+            continue
+        latest = (stamp, named[0], named[1], named[2])
+    return latest
 
 
-def _note(blocks, messages, hours, islands: Islands, book: Looks, usual, sentence: Term, rows: list[Row], source: str | None, name: str | None, repeats, tick: float, hold_ms: int, line_steps: int, line_lr: float) -> list[Block]:
+def _named(entry: Term, stop: Term, exit: Term, messages, t: int, source: str | None):
+    if source is None:
+        return lines(entry, stop, exit, messages, t)
+    asked = interpret(entry, messages, t)
+    protected = interpret(stop, messages, t)
+    started = time.perf_counter()
+    points = series(exit, messages, t)
+    spent = time.perf_counter() - started
+    target = run(source, points, max(spent * 10.0, 2.0))
+    if not ordered(asked, protected, target):
+        return None
+    return asked, protected, target
+
+
+def _empty(entry, stop, exit, messages, hours: Hours, turns, tick: float, source: str | None) -> bool:
+    seen = 0
+    path = prices(messages) if messages else []
+    for stamp, _price in path:
+        if not hours.learn(stamp):
+            continue
+        visible = [message for message in messages if message.recv_ms <= stamp]
+        visible.extend(past(turns, stamp, tick))
+        if _named(entry, stop, exit, visible, stamp, source) is not None:
+            seen += 1
+    return seen < 2
+
+
+def _note(blocks, islands: Islands, book: Looks, entry: Term, stop: Term, exit: Term, rows: list[Row], marks, source: str | None, name: str | None, repeats, hours: Hours) -> list[Block]:
     closed = _closed(blocks)
-    rendered = f"{name}({render(sentence)})" if name else render(order(sentence))
-    tokens = ((name,) + _tokens(sentence)) if name else _tokens(sentence)
-    brake = _brake(messages, hours, sentence, tick, hold_ms, line_steps, line_lr)
+    rendered = _name(entry, stop, exit, name)
+    tokens = _mark_tokens(entry, stop, exit, name)
     if not rows:
-        return [*blocks, Block(closed, "check", None, (), tokens, (SpanNote(closed, None, brake),), "dead", False, None, None, None, None)]
-    got = skill(rows, hours.middle[1] - 1, usual)
+        return _dead_block(blocks, entry, stop, exit, name)
+    got = skill(rows, hours.middle[1] - 1)
     if got is None:
-        return [*blocks, Block(closed, "check", None, (), tokens, (SpanNote(closed, None, brake),), "dead", False, None, None, None, None)]
+        return _dead_block(blocks, entry, stop, exit, name)
+    chain = follow(marks)
     charged = book.charge(rendered, "middle")
     taken = [*(repeats or []), got]
     kept = keeps(got, charged, taken)
     parent = _parent(islands)
     reading = islands.change(0, name or rendered, parent)
-    islands.note(reading, got, kept)
+    islands.note(reading, got if chain is None else got + chain, kept)
     if kept and source is not None and name:
         body(name, source)
-    return [*blocks, Block(closed, "check", reading.island, reading.parents, tokens, (SpanNote(closed, sum(taken) / len(taken), brake),), "kept" if kept else "dead", False, None, None, None, None)]
+    return [*blocks, Block(closed, "check", reading.island, reading.parents, tokens, (SpanNote(closed, sum(taken) / len(taken), chain),), "kept" if kept else "dead", False, None, None, None, None)]
+
+
+def _dead_block(blocks, entry: Term, stop: Term, exit: Term, name: str | None) -> list[Block]:
+    closed = _closed(blocks)
+    block = Block(closed, "check", None, (), _mark_tokens(entry, stop, exit, name), (SpanNote(closed, None, None),), "dead", False, None, None, None, None)
+    return [*blocks, block]
+
+
+def _name(entry: Term, stop: Term, exit: Term, name: str | None) -> str:
+    left = render(order(entry))
+    middle = render(order(stop))
+    right = f"{name}({render(order(exit))})" if name else render(order(exit))
+    return f"{left} | {middle} | {right}"
+
+
+def _mark_tokens(entry: Term, stop: Term, exit: Term, name: str | None) -> tuple[str, ...]:
+    side = ((name,) + _tokens(exit)) if name else _tokens(exit)
+    return _tokens(entry) + ("mark",) + _tokens(stop) + ("mark",) + side
 
 
 def _closed(blocks: list[Block]):
@@ -171,56 +228,10 @@ def _closed(blocks: list[Block]):
     return blocks[-1].lage
 
 
-def _brake(messages, hours: Hours, sentence: Term, tick: float, hold_ms: int, steps: int, lr: float) -> float | None:
-    """The line's residual on the middle hour. Fit on the front hour only."""
-    if not messages:
-        return None
-    turns = find(messages, hold_ms=hold_ms, tick=tick)
-    front_x: list[float] = []
-    front_y: list[float] = []
-    mid_x: list[float] = []
-    mid_y: list[float] = []
-    for turn in turns:
-        hour = hours.bucket(turn.origin_at)
-        if hour is None or hours.bucket(turn.confirmed) != hour:
-            continue
-        role = hours.role(turn.origin_at)
-        if role not in ("front", "middle"):
-            continue
-        visible = [message for message in messages if message.recv_ms <= turn.origin_at]
-        visible.extend(past(turns, turn.origin_at, tick))
-        number = interpret(sentence, visible, turn.origin_at)
-        if number is None:
-            continue
-        y = (turn.price - turn.origin) / tick
-        if role == "front":
-            front_x.append(number)
-            front_y.append(y)
-        else:
-            mid_x.append(number)
-            mid_y.append(y)
-    if len(front_x) < 2 or not mid_x:
-        return None
-    weight = fit(torch.tensor(front_x, dtype=torch.float32).reshape(-1, 1), torch.tensor(front_y, dtype=torch.float32), steps=steps, lr=lr)
-    error = line_residual(weight, torch.tensor(mid_x, dtype=torch.float32).reshape(-1, 1), torch.tensor(mid_y, dtype=torch.float32))
-    return median([float(item) for item in error])
-
-
-def _soldier(soldier: Forecast, points) -> float | None:
-    if not points:
-        return None
-    import torch
-
-    values = torch.tensor([[value for _at, value in points]], dtype=torch.float32)
-    with torch.no_grad():
-        quantiles = soldier(values)
-    return float(quantiles[0, -1, 1])
-
-
 def _dead(blocks: list[Block]) -> set[str]:
     found = set()
     for block in blocks:
-        if block.ask or block.verdict is None or not block.sentence:
+        if block.ask or block.verdict is None or not block.sentence or "mark" in block.sentence:
             continue
         try:
             found.add(render(order(from_tokens(block.sentence))))

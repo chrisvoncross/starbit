@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from orion.models.cosmo.forecast import Forecast
+from orion.models.cosmo.grammar import Term
 from orion.models.cosmo.hours import Hours
 from orion.models.cosmo.hound.fit import fit
 from orion.models.cosmo.hound.net import Net
@@ -17,10 +18,22 @@ from orion.models.cosmo.trace.first import write
 from orion.models.cosmo.trace.store import append
 
 
-def first(folder: Path, symbol: int, hours: Hours, out: Path, tick: float = 1.0, q: float = 2.0, hold_ms: int = 200, steps: int = 800, lr: float = 0.05) -> list[Block]:
+def first(
+    folder: Path,
+    symbol: int,
+    hours: Hours,
+    out: Path,
+    tick: float = 1.0,
+    hold_ms: int = 200,
+    steps: int = 800,
+    lr: float = 0.05,
+    entry: Term | None = None,
+    stop: Term | None = None,
+    exit: Term | None = None,
+) -> list[Block]:
     """Write the trail, including an empty rest. The step count is the value used, not a measurement."""
-    blocks = write(read(folder, symbol), hours, q=q, hold_ms=hold_ms, tick=tick, steps=steps, lr=lr)
-    append(out, blocks, _used("first", hours, q=q, hold_ms=hold_ms, tick=tick, line_steps=steps, line_lr=lr))
+    blocks = write(read(folder, symbol), hours, hold_ms=hold_ms, tick=tick, steps=steps, lr=lr, entry=entry, stop=stop, exit=exit)
+    append(out, blocks, _used("first", hours, hold_ms=hold_ms, tick=tick, line_steps=steps, line_lr=lr))
     return blocks
 
 

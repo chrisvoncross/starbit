@@ -14,17 +14,21 @@ Erlaubte Ströme in der Lesart: Depth, Deal, Ticker, Fair, Index, Funding. `dept
 
 `t` ist der Augenblick, in dem die Zeile da ist. In die Zeile kommt nichts nach `t`.
 
+`at` liest die Zahl eines Satzes aus einer spaltenweisen Reihe, Zeitpunkt, Wert und Menge, nur das eine Symbol, und keine Zeile nach diesem Zeitpunkt. `ingest` hängt einen Strom einmal an und lässt die Nachrichten fallen. `read` baut für ein kleines Log weiter die Zeilen und `write` legt sie einmal auf diese Reihe. Der See wird davon nicht gelesen.
+
 ## Das Ziel
 
-Der Preis der nächsten bestätigten Wende. Die Bestätigung liegt mindestens 200 ms nach `t`. Die Gegenbewegung hält selbst mindestens 200 ms und läuft um das `q`-fache der Skala zurück, die am Anfang dieses Laufs eingefroren wurde. Länger als 200 ms ist frei. Eine Wende innenhalb von 200 ms wird übersprungen.
+Bei `t` liegen nur Nachrichten bis `t`. Eine Marke nennt drei Preise, Entry, Stop und Exit. Jeder Slot ist eine Lesart eines Preises. Menge, Funding, Turn und Scale sind keine Preise und kein Slot. Die Marke ist das Tripel, nicht ein Griff, der aus drei Zahlen eine macht. Der Exit liegt jenseits des Entry, der Stop dahinter.
 
-Die Skala ist die MAD der Tick-Abstände der Mitte vom Ursprung des Laufs bis zum Extrem einschließlich, mindestens ein Tick. `q` startet bei 2. Das ist ein Start aus der Zickzack-Forschung, keine Messung auf diesem See. Die späteren Stunden dürfen `q` nur verschieben, nachdem der Stand dort die mittlere Pinball-Zahl der Lernstunden schlägt. Gleichstand verschiebt `q` nicht. Der Schieber wird nicht gebaut.
+Eine Wende ist der Druck, der das Hoch oder Tief setzt und danach mindestens 200 ms die andere Richtung hält. Die Größe ist egal. Eine Gegenbewegung, die selbst kürzer als 200 ms ist, ist keine Stimme. 200 ms ist die Untergrenze, kein Optimum. Sie wird nicht angehoben. Welche Wende genommen wird, bleibt frei.
 
-200 ms ist eine erklärte Untergrenze, kein gemessenes Optimum. Sie wird nicht angehoben.
+Treffer: die drei Preise standen mindestens 200 ms vor diesem Druck. Danach geht der Preis strikt durch den Entry und durch den Exit und nicht durch den Stop, und die andere Richtung hält mindestens 200 ms.
 
-Der Schätzer nennt einen Preis: die Tick-Distanz dieser Wende von der Mitte bei `t`, in den Quantilen 0.1, 0.5 und 0.9. Eine Wende hat ein `y`. Schweigt das Tor an jedem Punkt dieser Wende, fällt die Stimme weg. Zwei Inseln werden getrennt gezählt. Die Quantile überkreuzen sich nicht. Die Prüfung benutzt das Quantil 0.5. Das Band wird berichtet. Es behält das Modell nicht allein.
+Schweigt eine Lesart, gibt es keine Stimme. Sitzenbleiben ist kein Fehler. Größe, Auslassen und Hebel bleiben draußen. Fills, Gebühren und „handelbar“ sind keine Punktzahl.
 
-Fills, Gebühren und „handelbar“ sind keine Punktzahl.
+Die Folge ist ein Zuschlag über den einzelnen Lagen. Der Exit, den eine Feuer bei ihrem `t` genannt hat, ist der Entry, den die nächste Feuer bei ihrem `t` nennt. Der Stop der neuen Lage ist die vorige Linie, der Entry der früheren Feuer. Eine fehlende Wende bricht die Folge nicht, weil nur Feuer verkettet werden. Die spätere Marke schreibt den früheren Preis nicht um.
+
+Gezählt wird einmal auf der Hälfte, die die Marke nicht gewählt hat. Dieselbe Hälfte zeichnet die Linien nicht und zählt sie nicht. Die Zahl, die behält, ist die Trefferquote der Feuer. Die Folge hebt dieselbe Marke auf der Insel, sie ersetzt die Quote nicht.
 
 ## Die Griffe
 
@@ -42,7 +46,14 @@ Ein Satz hat eine Tiefe von höchstens 4. Mit dem Mal-Griff ist das nur die Endl
 - Summe. Die Summe der Werte einer Lesart seit einem Zeitpunkt bis `t`. Damit sind Volumen, gerichteter Fluss und die Summe der Schritte ausdrückbar.
 - Extrem. Der höchste oder tiefste Wert einer Lesart seit einem Zeitpunkt bis `t`. Der Abstand dorthin ist ein Abstand zu diesem Wert. Der letzte Wert ist die Lesart selbst.
 - Erster. Der erste Wert einer Lesart seit einem Zeitpunkt bis `t`. Zusammen mit Extrem und dem letzten Wert ist das eine Spanne, ohne eine Kerze zu rastern.
-- Logarithmus. Der natürliche Logarithmus einer Zahl strikt über null. Null und darunter liefern keine Zahl. Ein fester Faktor ist kein Griff.
+- Logarithmus. Der natürliche Logarithmus einer Zahl strikt über null. Null und darunter liefern keine Zahl.
+- Wurzel. Die Wurzel einer Zahl ab null. Darunter liefert der Punkt keine Zahl.
+- Faktor. Ein Satz mal eine Zahl, die im Satz steht. Der Strahl setzt diese Zahl nicht.
+- Verschiebung. Der Wert so viele Punkte der eigenen Reihe zurück, wie die Zahl sagt. Nichts davon liegt nach `t`.
+- Wiederkehr. Der aktuelle Wert gemischt mit dem vorherigen, `a * jetzt + (1 - a) * vorher`. `a` steht im Satz. Der erste Punkt ist der Wert selbst.
+- Halt. Die letzte Antwort bleibt. Der neue Wert ersetzt sie nur, wenn er strikt unter oder über der gespeicherten liegt, je nach `below` oder `above`.
+- Riegel. Ein Satz schaltet an, ein anderer aus. Feuern beide, gewinnt das Aus. Dazwischen bleibt der Zustand. An ist eins, Aus ist null. Der Anfang ist aus.
+- Schritt. Eine gespeicherte Zahl startet beim ersten geschriebenen Wert, addiert den zweiten bis zum dritten, wenn der erste Satz feuert, und fällt auf den Start zurück, wenn der zweite Satz feuert. Feuern beide, gewinnt der Reset. Die drei Zahlen setzt der Strahl nicht.
 - Eine zusammengesetzte Lesart ist eine Reihe. An jedem Augenblick, an dem eine Seite neu ist, gilt die andere Seite mit ihrem letzten bekannten Wert. So ist „einer wird kleiner, der andere größer“ eine Reihe und nicht nur die letzte Zahl.
 - Nicht. Aus null wird eins, aus jeder anderen Zahl wird null. Damit öffnet ein Tor auch bei „keins“ und bei „seitdem kam nichts“.
 - Tor. Eine Bedingung aus Daten bis `t`. An jedem Punkt der Reihe gilt: ist die Bedingung eine Zahl ungleich null, gilt der andere Teil. Sonst liefert dieser Punkt nichts. Eine Summe hinter dem Tor zählt die stillen Punkte nicht. Das ganze Tor zählt als ein Blick. Ein Katalog von Lagen von Hand entsteht nicht.
@@ -55,7 +66,7 @@ Der Programmsucher ist ein Transformer. Ein kausaler Decoder. Sein Vokabular ist
 
 Die erste Spur schreibt der See. Ein Zug schreibt sie nicht.
 
-Die Lernstunden werden vorgelegt. Eine Zeile sind die Nachrichten bis `t`, die in den Kontext passen. Gelesen werden die Blätter: die Zahl, die der Strom an dieser Stelle schon ist. Die Linie der Blätter ist die Quantilregression dieser Zahlen auf die Tick-Distanz der Wende, Pinball bei 0.5. Vorn wird sie angepasst, hinten wird der Rest gezählt. Der Rest eines Blattes ist der Rest dieser Linie ohne das Blatt.
+Die Lernstunden werden vorgelegt. Eine Zeile sind die Nachrichten bis `t`, die in den Kontext passen. Gelesen werden die Blätter: die Zahl, die der Strom an dieser Stelle schon ist. Der erste Check ist die Trefferregel auf den Wendungen. Das Menü sind die Tripel aus den Blättern. Vorn wird gesucht. Die Quote, die behalten werden kann, entsteht in den mittleren Stunden. Die größte Quote der Suche ist kein Ergebnis. Die Linie der Blätter ist die Quantilregression dieser Zahlen auf den Fehlschlag der drei Preise, Pinball bei 0.5. Ein Fehlschlag ist eins, ein Treffer ist null. Sie wird angepasst, nachdem eine Marke auf der anderen Hälfte behalten wurde. Der Rest eines Blattes ist der Rest dieser Linie ohne das Blatt.
 
 Der erste Griff ist das Blatt, ohne das dieser Rest am stärksten wächst. Bei Gleichstand trägt kein einzelnes Blatt. Ab Tiefe 1 ist der Rest der Rest der Linie auf dem Bild dieses Satzes. Dieselbe Linie ist später die Bremse. Danach wird jede legale Lesart der Tiefe 1 einmal gemessen. Die Spur ist dieser Rest und diese Zahlen. Ein zusammengesetzter Satz wird dafür nicht gezogen.
 
@@ -77,9 +88,9 @@ Der Schätzer ist der Fußsoldat. Ein kleines kausales Netz. Die Größenlehre i
 
 Übernommen wird das Ziel nicht. MBOFormer klassifiziert hoch, runter, flach nach jedem zehnten Buch-Ereignis und benutzt sieben von Hand gebaute Kennzahlen. Das tun wir nicht. Die Uhr bleibt `recv_ms`. Die Zeile bleibt das Bild der Lesart.
 
-Das Netz nennt den Preis der Wende aus diesem Bild. Es schlägt die nächste Lesart nicht vor.
+Das Netz nennt keinen Entry, keinen Stop und keinen Exit. Es schlägt die nächste Lesart nicht vor. Die drei Preise kommen aus den drei Lesarten.
 
-Dieselbe Zeile trägt die Linie. Die Linie ist die Quantilregression des Bildes, Pinball bei 0.5, angepasst nur auf den Lernstunden. Sie erfindet kein Muster. Der Fußsoldat sagt den Rest voraus, den sie übrig lässt. Die Prüfung bleibt die Tick-Distanz. Schlägt er die Linie auf den späteren Stunden nicht, bleibt ihr Preis stehen.
+Dieselbe Zeile trägt die Linie. Die Linie ist die Quantilregression des Bildes, angepasst nur auf den Lernstunden. Sie erfindet kein Muster. Der Fußsoldat sagt den Rest voraus, den sie übrig lässt. Die Prüfung ist die Trefferquote der Feuer. Schlägt er die Linie auf den späteren Stunden nicht, bleibt ihr Preis stehen. Ihr Preis ist nicht die Marke.
 
 Ein vortrainiertes Folgemodell ist kein Mund. Es ist ein zweiter Schätzer, Schalter aus. Sein Vortraining sieht die mittleren und die letzten Stunden nicht. Was es intern behält, darf eine Lesart für den kleinen Schätzer sein. Es ersetzt den Check nicht.
 
@@ -87,13 +98,13 @@ Ein vortrainiertes Folgemodell ist kein Mund. Es ist ein zweiter Schätzer, Scha
 
 Die mittleren Stunden töten und behalten. Eine Stimme ist eine Wende eines Marktes, nicht jeder Augenblick vor ihr. Liegt die Bestätigung über dem Schnitt der Stunde, fällt der Augenblick aus.
 
-Die dumme Linie ist der übliche Tick-Abstand der Wenden dieses Marktes in den Lernstunden. Die Zahl des Checks ist 1 minus der Pinball des Netzes bei 0.5 geteilt durch den Pinball dieser Linie. Über null schlägt die Linie. Die Linie kommt nur aus schon geschlossenen Lernspannen.
+Die Zahl des Checks ist die Trefferquote der Feuer auf den mittleren Stunden. Sitzenbleiben steht nicht im Nenner. Die Quote kommt nur aus Stunden, die die Marke nicht gewählt haben.
 
 Die Hürde rechnet mit der Zahl der Blicke, die auf eine Insel wollen, auch der toten, und mit der Streuung derselben Lesart bei Wiederholung. Ein Blick ist eine Lesart, die auf eine Insel will. Ein Block, der den Sucher aus einem Fail lehrt, ist kein Blick und hebt die Hürde nicht. Ein Blick hat die Hürde null. Weniger als zwei Wiederholungen behalten nichts. Gleichstand behält nichts.
 
 Die letzten Stunden werden einmal geöffnet und wählen nichts. Scheitert dieser Blick, ist der Stand tot. Ein neuer Schnitt wird vorher erklärt.
 
-Der Fehler liegt in derselben Einheit wie die Stimme. Ein lauter Markt hat nicht mehr Stimmen als ein leiser. Die geloggte Trainings-Pinball über Symbole mit verschiedener Skala ist nicht die Zahl, die behält.
+Der Fehler liegt in derselben Einheit wie die Stimme. Ein lauter Markt hat nicht mehr Stimmen als ein leiser. Eine geloggte Distanz über Symbole mit verschiedener Skala ist nicht die Zahl, die behält.
 
 ## Die Inseln
 

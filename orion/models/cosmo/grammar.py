@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
-GRIPS = ("plus", "distance", "product", "book", "relation", "time", "count", "sum", "extreme", "first", "log", "not", "gate", "size")
+GRIPS = ("plus", "distance", "product", "book", "relation", "time", "count", "sum", "extreme", "first", "log", "not", "gate", "size", "root", "factor", "shift", "recur", "hold", "latch", "step")
+_NUMBER = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?")
 STREAMS = ("depth", "deal", "ticker", "fair", "index", "funding", "turn", "origin", "scale")
 _WORDS = ("difference", "ratio", "above", "below")
 
@@ -37,9 +39,31 @@ class Term:
             if not _terms(self.args, 2):
                 raise ValueError("two sentences")
             return
-        if self.grip in ("not", "log"):
+        if self.grip in ("not", "log", "root"):
             if not _terms(self.args, 1):
                 raise ValueError("one sentence")
+            return
+        if self.grip == "hold":
+            if len(self.args) != 2 or not isinstance(self.args[0], Term) or self.args[1] not in ("above", "below"):
+                raise ValueError("a side")
+            return
+        if self.grip == "latch":
+            if not _terms(self.args, 2):
+                raise ValueError("two sentences")
+            return
+        if self.grip == "step":
+            if len(self.args) != 5 or not isinstance(self.args[0], Term) or not isinstance(self.args[1], Term):
+                raise ValueError("two sentences and three numbers")
+            numbers = (_canon(self.args[2]), _canon(self.args[3]), _canon(self.args[4]))
+            object.__setattr__(self, "args", (self.args[0], self.args[1], *numbers))
+            return
+        if self.grip in ("factor", "shift", "recur"):
+            if len(self.args) != 2 or not isinstance(self.args[0], Term):
+                raise ValueError("a sentence and a number")
+            number = _canon(self.args[1])
+            if self.grip == "shift" and (not number.isdigit() or number == "0"):
+                raise ValueError("a shift steps back one or more points")
+            object.__setattr__(self, "args", (self.args[0], number))
             return
         if self.grip == "size":
             if not _terms(self.args, 1) or self.args[0].grip != "leaf":
@@ -113,10 +137,29 @@ def _parse(text: str, pos: int) -> tuple[Term, int]:
 
 
 def _parse_arg(text: str, pos: int) -> tuple[Term | str, int]:
+    literal, end = _literal(text, pos)
+    if literal is not None:
+        return literal, end
     name, end = _word(text, pos)
     if name in _WORDS and (end >= len(text) or text[end] != "("):
         return name, end
     return _parse(text, pos)
+
+
+def _literal(text: str, pos: int) -> tuple[str | None, int]:
+    found = _NUMBER.match(text, pos)
+    if found is None:
+        return None, pos
+    return _canon(found.group()), found.end()
+
+
+def _canon(text: str) -> str:
+    if not isinstance(text, str) or _NUMBER.fullmatch(text) is None:
+        raise ValueError("a number stands in the sentence")
+    value = float(text)
+    if value != value or abs(value) == float("inf"):
+        raise ValueError("a number stands in the sentence")
+    return format(value, ".12g")
 
 
 def _word(text: str, pos: int) -> tuple[str, int]:
@@ -246,7 +289,11 @@ def allows(place: str, token: str) -> bool:
         return token in ("above", "below")
     if place == "clock":
         return token == TIME1
+    if place == "number":
+        return False
     if not place.startswith("expr"):
+        return False
+    if token in ("factor", "shift", "recur", "step"):
         return False
     budget = int(place.removeprefix("expr"))
     if token in STREAMS or token == "book" or token == "size":
@@ -264,7 +311,7 @@ def opened(place: str, token: str) -> tuple[str, ...]:
     """The slots a legal token opens, first slot first."""
     if place == "clock":
         return ("expr0",)
-    if place in ("relation", "side"):
+    if place in ("relation", "side", "number"):
         return ()
     budget = int(place.removeprefix("expr"))
     child = f"expr{budget - 1}"
@@ -272,8 +319,16 @@ def opened(place: str, token: str) -> tuple[str, ...]:
         return ()
     if token == "size":
         return ("expr0",)
-    if token in ("not", "log", TIME1) or token in _BODIES:
+    if token in ("not", "log", "root", TIME1) or token in _BODIES:
         return (child,)
+    if token in ("factor", "shift", "recur"):
+        return (child, "number")
+    if token == "hold":
+        return (child, "side")
+    if token == "latch":
+        return (child, child)
+    if token == "step":
+        return (child, child, "number", "number", "number")
     if token in ("plus", "distance", "product", "gate", TIME2):
         return (child, child)
     if token == "relation":
@@ -319,10 +374,14 @@ def depth_one() -> tuple[Term, ...]:
     for left in base:
         add(Term("not", (left,)))
         add(Term("log", (left,)))
+        add(Term("root", (left,)))
+        add(Term("hold", (left, "above")))
+        add(Term("hold", (left, "below")))
         add(Term("time", (left,)))
         for right in base:
             add(Term("time", (left, right)))
             add(Term("gate", (left, right)))
+            add(Term("latch", (left, right)))
             add(Term("sum", (left, Term("time", (right,)))))
             add(Term("first", (left, Term("time", (right,)))))
             for word in ("difference", "ratio"):
@@ -376,9 +435,23 @@ def _from(sequence: tuple[str, ...], pos: int) -> tuple[Term, int]:
         left, pos = _from(sequence, pos)
         right, pos = _from(sequence, pos)
         return Term(token, (left, right)), pos
-    if token in ("not", "log"):
+    if token in ("not", "log", "root"):
         child, pos = _from(sequence, pos)
         return Term(token, (child,)), pos
+    if token == "hold":
+        child, pos = _from(sequence, pos)
+        return Term("hold", (child, sequence[pos])), pos + 1
+    if token == "latch":
+        left, pos = _from(sequence, pos)
+        right, pos = _from(sequence, pos)
+        return Term("latch", (left, right)), pos
+    if token == "step":
+        up, pos = _from(sequence, pos)
+        reset, pos = _from(sequence, pos)
+        return Term("step", (up, reset, sequence[pos], sequence[pos + 1], sequence[pos + 2])), pos + 3
+    if token in ("factor", "shift", "recur"):
+        child, pos = _from(sequence, pos)
+        return Term(token, (child, sequence[pos])), pos + 1
     if token == "size":
         child, pos = _from(sequence, pos)
         return Term("size", (child,)), pos
