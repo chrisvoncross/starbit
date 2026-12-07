@@ -2,7 +2,7 @@
 
 A batch is appended and dropped. A turn draws a chain of sentences and ends it
 with three prices. The hit rule grades those three. The step moves by the
-distance from that group.
+distance from that group. Each step writes the resume file.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import torch
 
 from orion.models.cosmo.grammar import order, render, tokens, vocab
 from orion.models.cosmo.hound.fit import Anchor, link, reference, steer
+from orion.models.cosmo.hound.keep import KEEP, load, save
 from orion.models.cosmo.hound.net import Net
 from orion.models.cosmo.hound.pick import draw
 from orion.models.cosmo.interpret import Message, at
@@ -39,16 +40,17 @@ class Ride:
     said: str
 
 
-def along(window: tuple[int, int], symbol: int, hold_ms: int = 200, tick: float = 1.0, lr: float = 1e-3, log=None) -> Ride:
+def along(window: tuple[int, int], symbol: int, hold_ms: int = 200, tick: float = 1.0, lr: float = 1e-3, log=None, keep=KEEP) -> Ride:
     """Read ``window`` through ``run`` and keep one net across the confirmed turns."""
-    return _follow(run(window, symbol), symbol, hold_ms, tick, lr, log)
+    return _follow(run(window, symbol), symbol, hold_ms, tick, lr, log, keep)
 
 
-def _follow(batches, symbol: int, hold_ms: int, tick: float, lr: float, log) -> Ride:
+def _follow(batches, symbol: int, hold_ms: int, tick: float, lr: float, log, keep=None) -> Ride:
     net = Net()
     net.fit_vocab()
     opt = torch.optim.Adam(net.parameters(), lr=lr)
     anchor = Anchor(reference(net))
+    restored = load(keep, net, opt, anchor) if keep is not None else None
     tape = Tape()
     names = _Sides()
     walk = Walk()
@@ -57,9 +59,9 @@ def _follow(batches, symbol: int, hold_ms: int, tick: float, lr: float, log) -> 
     last: float | None = None
     seen = 0
     rows = 0
-    steps = 0
-    hits = 0
-    quiet = 0
+    steps = 0 if restored is None else restored["steps"]
+    hits = 0 if restored is None else restored["hits"]
+    quiet = 0 if restored is None else restored["quiet"]
     said = ""
     pending: list = []
     deal_at: int | None = None
@@ -70,6 +72,8 @@ def _follow(batches, symbol: int, hold_ms: int, tick: float, lr: float, log) -> 
         steps, hits, quiet, context, spoken = _learn(net, opt, anchor, tape, path, turn, context, hold_ms, tick, steps, hits, quiet)
         if steps != before:
             said = spoken
+            if keep is not None:
+                save(keep, net, opt, anchor, steps, hits, quiet)
             if log is not None:
                 log(rows, steps, hits, spoken)
         elif spoken and log is not None and (quiet == 1 or quiet % 10 == 0):

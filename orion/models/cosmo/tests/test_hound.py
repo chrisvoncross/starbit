@@ -104,6 +104,41 @@ def test_the_reference_is_replaced_after_the_published_count():
     assert torch.equal(net.grip.weight, anchor.net.grip.weight)
 
 
+def test_a_killed_step_reloads_the_weights_the_memory_and_the_reference(tmp_path=None):
+    import random
+    import tempfile
+    from pathlib import Path
+
+    from orion.models.cosmo.hound.keep import load, save
+
+    root = Path(tempfile.mkdtemp()) if tmp_path is None else Path(tmp_path)
+    net = Net()
+    net.fit_vocab()
+    opt = torch.optim.Adam(net.parameters(), lr=1e-1)
+    anchor = Anchor(reference(net))
+    assert steer(net, opt, anchor, [], [( (("book",),), 1.0 ), ( (("deal",),), 0.0 )]) is True
+    anchor.updates = 7
+    random.seed(5)
+    for step in range(1, 5):
+        save(root, net, opt, anchor, step, 2, 11)
+    again = Net()
+    again.fit_vocab()
+    other = torch.optim.Adam(again.parameters(), lr=1e-1)
+    twin = Anchor(reference(again))
+    random.seed(0)
+    record = load(root, again, other, twin)
+    assert record == {"steps": 4, "hits": 2, "quiet": 11}
+    assert torch.equal(again.grip.weight, net.grip.weight)
+    assert torch.equal(twin.net.grip.weight, anchor.net.grip.weight)
+    assert twin.updates == 7
+    assert int(next(iter(other.state.values()))["step"]) == 1
+    assert random.random() == random.Random(5).random()
+    named = sorted(path.name for path in root.glob("step_*.pt"))
+    assert named == ["step_000002.pt", "step_000003.pt", "step_000004.pt"]
+    assert (root / "last.pt").is_file()
+    assert not (root / "best.pt").exists()
+
+
 def test_fit_and_probe_run_and_a_repeat_surprises_less():
     net = Net()
     blocks = [_block()]
