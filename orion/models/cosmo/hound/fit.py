@@ -12,22 +12,31 @@ from orion.models.cosmo.hound.net import Net
 from orion.models.cosmo.trace.block import Block
 
 
-def fit(net: Net, blocks: list[Block], steps: int = 1, lr: float = 1e-3, path: Path | None = None, sharp: float = 1.0, curve=None) -> Net:
-    """One pass. The rate and the weight curve are parameters. Later hours do not choose them."""
+def step(net: Net, opt, blocks: list[Block], sharp: float = 1.0, curve=None) -> Net:
+    """One update on this piece. The net and the step memory stay the ones passed in."""
     if not blocks:
         return net
     net.fit_vocab()
     net.train()
-    opt = torch.optim.Adam(net.parameters(), lr=lr)
     ids, values, missing, allowed = sequence(blocks)
     places = _places(blocks)
     weight_of = curve or (lambda residual: 1.0 + abs(residual or 0.0))
+    opt.zero_grad()
+    grip, number = net(ids, values, missing, allowed)
+    loss = _loss(grip[0], number[0], blocks, places, weight_of, sharp)
+    loss.backward()
+    opt.step()
+    return net
+
+
+def fit(net: Net, blocks: list[Block], steps: int = 1, lr: float = 1e-3, path: Path | None = None, sharp: float = 1.0, curve=None) -> Net:
+    """One closed pass. The rate and the weight curve are parameters. Later hours do not choose them."""
+    if not blocks:
+        return net
+    net.fit_vocab()
+    opt = torch.optim.Adam(net.parameters(), lr=lr)
     for _ in range(steps):
-        opt.zero_grad()
-        grip, number = net(ids, values, missing, allowed)
-        step = _loss(grip[0], number[0], blocks, places, weight_of, sharp)
-        step.backward()
-        opt.step()
+        step(net, opt, blocks, sharp, curve)
     net.eval()
     net.cache = None
     if path is not None:

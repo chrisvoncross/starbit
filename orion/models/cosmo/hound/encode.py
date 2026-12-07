@@ -89,12 +89,16 @@ def sequence(blocks: list[Block], prefix: tuple[str, ...] = (), origin: str = ""
     _see_earlier(allowed, prefix_at, prefix_at)
     values = torch.zeros(1, length)
     missing = torch.zeros(1, length, dtype=torch.bool)
-    numbers = [number for _pos, number in held if number is not None]
-    center, spread = _scale(numbers)
+    known = {pos: number for pos, number in held if number is not None}
     for pos, number in held:
         if number is None:
             missing[0, pos] = True
             continue
+        seen = [number]
+        for col, other in known.items():
+            if col != pos and bool(allowed[pos, col]):
+                seen.append(other)
+        center, spread = _scale(seen)
         values[0, pos] = (number - center) / spread
     return torch.tensor(ids).unsqueeze(0), values, missing, allowed.unsqueeze(0)
 

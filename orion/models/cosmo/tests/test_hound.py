@@ -1,7 +1,7 @@
 import torch
 
 from orion.models.cosmo.hound.decoder import Decoder
-from orion.models.cosmo.hound.fit import fit
+from orion.models.cosmo.hound.fit import fit, step
 from orion.models.cosmo.hound.mask import table
 from orion.models.cosmo.hound.memory import Memory
 from orion.models.cosmo.hound.net import Net
@@ -11,6 +11,28 @@ from orion.models.cosmo.trace.block import Block, SpanNote
 
 def _block():
     return Block((), "learn", None, (), ("deal",), (SpanNote((), None, 1.0),), None, False, None, None, None, None)
+
+
+def test_a_later_block_does_not_move_an_earlier_number():
+    from orion.models.cosmo.hound.encode import mark, sequence
+
+    def blocks(later: float):
+        return [
+            Block((), "learn", None, (), ("deal",), (SpanNote((), 10.0, None),), None, False, None, None, None, None),
+            Block((), "learn", None, (), ("deal",), (SpanNote((), later, None),), None, False, None, None, None, None),
+        ]
+
+    def quiet(later: float):
+        ids, values, missing, _allowed = sequence(blocks(later))
+        token = mark("quiet")
+        return [float(values[0, index]) for index, got in enumerate(ids[0].tolist()) if got == token and not bool(missing[0, index])]
+
+    early = quiet(1000.0)
+    other = quiet(-1000.0)
+    assert early[0] == 0.0
+    assert other[0] == early[0]
+    assert early[1] == 1.0
+    assert other[1] == -1.0
 
 
 def test_the_mask_tensor_comes_from_the_grammar_and_a_past_token_ignores_the_future():
@@ -26,6 +48,17 @@ def test_the_mask_tensor_comes_from_the_grammar_and_a_past_token_ignores_the_fut
         a = layer(left, allowed)
         b = layer(right, allowed)
     assert torch.allclose(a[0, 0], b[0, 0])
+
+
+def test_a_step_keeps_the_same_memory():
+    net = Net()
+    net.fit_vocab()
+    opt = torch.optim.Adam(net.parameters(), lr=1e-3)
+    blocks = [_block(), _block()]
+    step(net, opt, blocks[:1])
+    step(net, opt, blocks)
+    state = next(iter(opt.state.values()))
+    assert int(state["step"]) == 2
 
 
 def test_fit_and_probe_run_and_a_repeat_surprises_less(tmp_path):
