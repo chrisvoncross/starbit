@@ -1247,12 +1247,161 @@ def _time_node(sentence: Term, tape, horizon, root, whole):
 def _window_node(sentence: Term, tape, horizon, root, whole):
     body = _child(sentence, 0, tape, horizon, root, whole)
     clock = _child(sentence, 2 if sentence.grip in ("count", "extreme") else 1, tape, horizon, root, whole)
-    if body.kind == "slow" or clock.kind == "slow" or body.kind == "over":
+    if body.kind == "slow" or clock.kind == "slow":
         return _slow(root, whole)
     side = str(sentence.args[1]) if sentence.grip in ("count", "extreme") else ""
+    if body.kind == "over":
+        return _window_over(sentence.grip, body, clock, side)
     if body.kind == "col":
         return _window_column(sentence.grip, body, clock, side)
     return _window_number(sentence.grip, body, clock, side)
+
+
+def _window_over(grip: str, body: _Over, clock, side: str) -> _Num:
+    """A window over a column and one number fixed at the stamp. The column is not rebuilt."""
+    ends = body.series.ends()
+    times, values = ends.times, ends.values
+
+    def read(stamps: list[int]) -> list[float | None]:
+        since = clock.moments(stamps)
+        other = body.other.read(stamps)
+        moment = body.other.moments(stamps)
+        out: list[float | None] = []
+        for stamp, origin, add, at in zip(stamps, since, other, moment):
+            if int(origin) < 0:
+                out.append(None)
+                continue
+            number = None if add is None else float(add)
+            out.append(_over_window(grip, times, values, body.name, body.series_left, side, int(origin), int(stamp), number, int(at)))
+        return out
+
+    def moments(stamps: list[int]) -> np.ndarray:
+        got = read(stamps)
+        if grip == "first":
+            return _over_first_at(times, values, body, clock, stamps)
+        out = np.asarray(stamps, dtype=np.int64)
+        for index, value in enumerate(got):
+            if value is None:
+                out[index] = -1
+        return out
+
+    return _Num(read, moments, bare=True)
+
+
+def _over_window(grip: str, times, values, name: str, series_left: bool, side: str, origin: int, stamp: int, add: float | None, moment: int) -> float | None:
+    if add is None or moment < 0:
+        return 0.0 if grip == "sum" else None
+    lo, hi, synthetic, asof = _over_bounds(times, origin, stamp, moment)
+    painted = _paint_values(name, series_left, values[lo:hi], add) if lo < hi else np.empty(0, np.float64)
+    extra = _paint_one(name, series_left, float(values[asof]), add) if synthetic else None
+    if grip == "sum":
+        total = float(np.nansum(painted))
+        return total if extra is None else total + extra
+    if grip == "first":
+        if extra is not None:
+            return extra
+        finite = np.flatnonzero(np.isfinite(painted))
+        if len(finite) == 0:
+            return None
+        return float(painted[int(finite[0])])
+    if grip == "extreme":
+        finite = painted[np.isfinite(painted)] if len(painted) else painted
+        if extra is not None:
+            finite = np.append(finite, extra)
+        if len(finite) == 0:
+            return None
+        return float(finite.max() if side == "above" else finite.min())
+    threshold = _over_known(times, values, name, series_left, origin, moment, add)
+    if threshold is None:
+        return None
+    if side == "above":
+        hits = int(np.count_nonzero(painted > threshold))
+    else:
+        hits = int(np.count_nonzero(painted < threshold))
+    if extra is not None and ((side == "above" and extra > threshold) or (side == "below" and extra < threshold)):
+        hits += 1
+    return float(hits)
+
+
+def _over_bounds(times, origin: int, stamp: int, moment: int):
+    if len(times) == 0:
+        return 0, 0, False, -1
+    hi = int(np.searchsorted(times, np.int64(stamp), side="right"))
+    lo = max(int(np.searchsorted(times, np.int64(origin), side="right")), int(np.searchsorted(times, np.int64(moment), side="left")))
+    if lo > hi:
+        lo = hi
+    asof = int(np.searchsorted(times, np.int64(moment), side="right")) - 1
+    on_column = asof >= 0 and int(times[asof]) == moment
+    synthetic = (not on_column) and asof >= 0 and origin < moment <= stamp
+    return lo, hi, synthetic, asof
+
+
+def _over_known(times, values, name: str, series_left: bool, origin: int, moment: int, add: float) -> float | None:
+    """The last combined point at or before the clock. The number is the one frozen at the stamp."""
+    if moment > origin or len(times) == 0:
+        return None
+    hi = int(np.searchsorted(times, np.int64(origin), side="right"))
+    lo = int(np.searchsorted(times, np.int64(moment), side="left"))
+    if lo < hi:
+        painted = _paint_values(name, series_left, values[lo:hi], add)
+        finite = np.flatnonzero(np.isfinite(painted))
+        if len(finite):
+            return float(painted[int(finite[-1])])
+    asof = int(np.searchsorted(times, np.int64(moment), side="right")) - 1
+    if asof < 0 or int(times[asof]) == moment:
+        return None
+    return _paint_one(name, series_left, float(values[asof]), add)
+
+
+def _over_first_at(times, values, body: _Over, clock, stamps: list[int]) -> np.ndarray:
+    since = clock.moments(stamps)
+    other = body.other.read(stamps)
+    moment = body.other.moments(stamps)
+    out = np.full(len(stamps), -1, dtype=np.int64)
+    for index, (stamp, origin, add, at) in enumerate(zip(stamps, since, other, moment)):
+        if int(origin) < 0 or add is None or int(at) < 0:
+            continue
+        lo, hi, synthetic, asof = _over_bounds(times, int(origin), int(stamp), int(at))
+        if synthetic and _paint_one(body.name, body.series_left, float(values[asof]), float(add)) is not None:
+            out[index] = int(at)
+            continue
+        if lo >= hi:
+            continue
+        painted = _paint_values(body.name, body.series_left, values[lo:hi], float(add))
+        finite = np.flatnonzero(np.isfinite(painted))
+        if len(finite):
+            out[index] = int(times[lo + int(finite[0])])
+    return out
+
+
+def _paint_values(name: str, series_left: bool, column, add: float) -> np.ndarray:
+    column = np.asarray(column, dtype=np.float64)
+    if series_left:
+        left, right = column, np.float64(add)
+    else:
+        left, right = np.float64(add), column
+    if name == "plus":
+        return np.asarray(left + right, dtype=np.float64)
+    if name == "difference":
+        return np.asarray(left - right, dtype=np.float64)
+    if name == "product":
+        return np.asarray(left * right, dtype=np.float64)
+    if name == "distance":
+        return np.abs(np.asarray(left - right, dtype=np.float64))
+    if np.ndim(right) == 0:
+        if float(right) == 0.0:
+            return np.full(column.shape, np.nan)
+        return np.asarray(left / right, dtype=np.float64)
+    out = np.full(column.shape, np.nan, dtype=np.float64)
+    np.divide(left, right, out=out, where=right != 0)
+    return out
+
+
+def _paint_one(name: str, series_left: bool, value: float, add: float) -> float | None:
+    number = float(_paint_values(name, series_left, np.asarray([value]), add)[0])
+    if math.isnan(number):
+        return None
+    return number
 
 
 def _window_column(grip: str, body: _Col, clock, side: str) -> _Num:

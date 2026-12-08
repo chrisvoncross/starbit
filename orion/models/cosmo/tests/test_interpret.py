@@ -130,6 +130,24 @@ def test_a_composed_sentence_is_a_series():
     assert interpret(parse("log(relation(deal,plus(deal,deal),difference))"), negative, 200) is None
 
 
+def test_a_window_over_a_sum_reads_the_column_once():
+    rows = [depth(50, "bid", 10.0, 1.0), depth(50, "ask", 12.0, 1.0), deal(80, 5.0), deal(140, 7.0)]
+    tape = Tape.from_messages(rows)
+    term = parse("sum(plus(deal,time(depth)),time(book))")
+    stamps = [80, 140, 200]
+    expect = [at(term, tape, stamp) for stamp in stamps]
+    import orion.models.cosmo.interpret as interpret
+
+    def refuse(*_args, **_kwargs):
+        raise AssertionError("a window reread the stamp")
+
+    interpret.at = refuse
+    try:
+        assert numbers_at(term, tape, stamps) == expect
+    finally:
+        interpret.at = at
+
+
 def test_many_stamps_read_one_series():
     rows = [
         depth(50, "bid", 10.0, 1.0),
@@ -150,6 +168,14 @@ def test_many_stamps_read_one_series():
         "count(deal,above,time(book))",
         "first(deal,time(book))",
         "latch(not(deal),time(book))",
+        "sum(plus(deal,time(depth)),time(book))",
+        "extreme(plus(deal,time(depth)),above,time(book))",
+        "extreme(plus(time(depth),deal),below,time(book))",
+        "first(product(deal,time(depth)),time(book))",
+        "count(distance(deal,time(depth)),above,time(book))",
+        "sum(relation(deal,time(depth),difference),time(book))",
+        "extreme(relation(deal,time(depth),ratio),above,time(book))",
+        "count(relation(time(depth),deal,ratio),below,time(book))",
     ]
     for text in sentences:
         term = parse(text)
