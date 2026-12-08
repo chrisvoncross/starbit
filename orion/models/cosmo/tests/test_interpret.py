@@ -3,7 +3,7 @@ import math
 import pytest
 
 from orion.models.cosmo.grammar import parse
-from orion.models.cosmo.interpret import Message, at, interpret
+from orion.models.cosmo.interpret import Message, at, interpret, numbers_at
 from orion.models.cosmo.tape import Tape
 
 
@@ -128,3 +128,30 @@ def test_a_composed_sentence_is_a_series():
     assert interpret(parse("step(not(deal),turn,1,1,3)"), both, 100) == 1.0
     negative = [deal(100, 2.0), deal(140, 5.0)]
     assert interpret(parse("log(relation(deal,plus(deal,deal),difference))"), negative, 200) is None
+
+
+def test_many_stamps_read_one_series():
+    rows = [
+        depth(50, "bid", 10.0, 1.0),
+        depth(50, "ask", 12.0, 1.0),
+        deal(80, 5.0),
+        deal(100, 9.0),
+        deal(100, 4.0),
+        deal(140, 7.0),
+        deal(180, 2.0),
+    ]
+    tape = Tape.from_messages(rows)
+    stamps = [40, 50, 80, 100, 120, 140, 180, 200]
+    sentences = [
+        "hold(deal,above)",
+        "hold(plus(deal,time(depth)),below)",
+        "extreme(deal,above,time(book))",
+        "gate(plus(deal,time(depth)),deal)",
+        "count(deal,above,time(book))",
+        "first(deal,time(book))",
+        "latch(not(deal),time(book))",
+    ]
+    for text in sentences:
+        term = parse(text)
+        got = numbers_at(term, tape, stamps)
+        assert got == [at(term, tape, stamp) for stamp in stamps]

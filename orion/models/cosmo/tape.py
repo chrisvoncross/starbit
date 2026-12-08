@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from bisect import bisect_right
 
+import numpy as np
+
 from orion.models.cosmo.grammar import STREAMS
 
 
@@ -19,7 +21,7 @@ class Tape:
         self._mid_at: list[int] = []
         self._mid: list[float] = []
         self._resting: dict[tuple[str, float], float] = {}
-        self._cache: dict[tuple, tuple] = {}
+        self._ready: dict[tuple[str, str], tuple[int, np.ndarray, np.ndarray]] = {}
 
     def append(self, message) -> None:
         if message.stream not in STREAMS:
@@ -40,7 +42,6 @@ class Tape:
         self._recv[message.stream].append(message.recv_ms)
         self._value[message.stream].append(message.value)
         self._size[message.stream].append(message.size)
-        self._cache.clear()
 
     @classmethod
     def from_messages(cls, messages: list) -> Tape:
@@ -56,11 +57,8 @@ class Tape:
         return self._slice("size", stream, t)
 
     def mids(self, t: int) -> tuple[tuple[int, float], ...]:
-        key = ("mid", t)
-        if key not in self._cache:
-            end = bisect_right(self._mid_at, t)
-            self._cache[key] = tuple(zip(self._mid_at[:end], self._mid[:end]))
-        return self._cache[key]
+        end = bisect_right(self._mid_at, t)
+        return tuple(zip(self._mid_at[:end], self._mid[:end]))
 
     def price_path(self) -> list[tuple[int, float]]:
         """The mid when it changes. Deals, when the book never does."""
@@ -74,14 +72,38 @@ class Tape:
             return points
         return list(zip(self._recv["deal"], self._value["deal"]))
 
+    def column(self, field: str, stream: str) -> tuple[np.ndarray, np.ndarray]:
+        """Times and values, sorted by time then value. One array until the next append."""
+        n = len(self._recv[stream])
+        hit = self._ready.get((field, stream))
+        if hit is not None and hit[0] == n:
+            return hit[1], hit[2]
+        values = self._value[stream] if field == "value" else self._size[stream]
+        times = np.asarray(self._recv[stream], dtype=np.int64)
+        column = np.asarray(values, dtype=np.float64)
+        if n > 1:
+            order = np.lexsort((column, times))
+            times = np.ascontiguousarray(times[order])
+            column = np.ascontiguousarray(column[order])
+        self._ready[(field, stream)] = (n, times, column)
+        return times, column
+
+    def mid_column(self) -> tuple[np.ndarray, np.ndarray]:
+        """The mid in append order. One array until the next mid."""
+        n = len(self._mid_at)
+        hit = self._ready.get(("mid", ""))
+        if hit is not None and hit[0] == n:
+            return hit[1], hit[2]
+        times = np.asarray(self._mid_at, dtype=np.int64)
+        column = np.asarray(self._mid, dtype=np.float64)
+        self._ready[("mid", "")] = (n, times, column)
+        return times, column
+
     def _slice(self, field: str, stream: str, t: int) -> tuple[tuple[int, float], ...]:
-        key = (field, stream, t)
-        if key not in self._cache:
-            recv = self._recv[stream]
-            values = self._value[stream] if field == "value" else self._size[stream]
-            end = bisect_right(recv, t)
-            self._cache[key] = tuple(zip(recv[:end], values[:end]))
-        return self._cache[key]
+        recv = self._recv[stream]
+        values = self._value[stream] if field == "value" else self._size[stream]
+        end = bisect_right(recv, t)
+        return tuple(zip(recv[:end], values[:end]))
 
     def _rest(self, message) -> None:
         key = (message.side, message.value)

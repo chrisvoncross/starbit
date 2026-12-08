@@ -7,7 +7,6 @@ distance from that group. Each step writes the resume file.
 
 from __future__ import annotations
 
-from bisect import bisect_right
 from dataclasses import dataclass
 from queue import Queue
 from threading import Thread
@@ -19,7 +18,7 @@ from orion.models.cosmo.hound.fit import Anchor, link, reference, steer
 from orion.models.cosmo.hound.keep import KEEP, load, save
 from orion.models.cosmo.hound.net import Net
 from orion.models.cosmo.hound.pick import draw
-from orion.models.cosmo.interpret import Message, at
+from orion.models.cosmo.interpret import Message, numbers_at
 from orion.models.cosmo.mark import hit, ordered, price
 from orion.models.cosmo.tape import Tape
 from orion.models.cosmo.trace.block import Block, SpanNote
@@ -195,35 +194,20 @@ def _seen(graded) -> list[Block]:
 def _judge(tape, path, turn, proposal, hold_ms: int) -> bool | None:
     """The hit rule on this proposal. Silence is no score."""
     entry, stop, exit = proposal
+    stamps = [stamp for stamp, _price in path if turn.origin_at <= stamp <= turn.at - hold_ms]
+    if not stamps:
+        return None
+    asked_at = numbers_at(entry, tape, stamps)
+    protected_at = numbers_at(stop, tape, stamps)
+    target_at = numbers_at(exit, tape, stamps)
     latest = None
-    for stamp, _price in path:
-        if stamp < turn.origin_at or stamp > turn.at - hold_ms:
-            continue
-        asked = _number(tape, entry, stamp)
-        protected = _number(tape, stop, stamp)
-        target = _number(tape, exit, stamp)
+    for stamp, asked, protected, target in zip(stamps, asked_at, protected_at, target_at):
         if ordered(asked, protected, target):
             latest = (stamp, asked, protected, target)
     if latest is None:
         return None
     stamp, asked, protected, target = latest
     return hit(path, stamp, asked, protected, target, turn.at, turn.confirmed, hold_ms)
-
-
-def _number(tape, term, stamp: int) -> float | None:
-    """The atom's last number at or before ``stamp``. Same reading as ``at`` for these atoms."""
-    if term.grip == "book":
-        end = bisect_right(tape._mid_at, stamp)
-        if end == 0:
-            return None
-        return tape._mid[end - 1]
-    if term.grip == "leaf":
-        stream = str(term.args[0])
-        end = bisect_right(tape._recv[stream], stamp)
-        if end == 0:
-            return None
-        return tape._value[stream][end - 1]
-    return at(term, tape, stamp)
 
 
 def _ahead(batches):
