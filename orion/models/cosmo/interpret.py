@@ -19,7 +19,9 @@ class Message:
     recv_ms: int
     value: float
     side: str = ""
-    size: float = 0.0
+    size: float | None = 0.0
+    columns: tuple[tuple[str, float], ...] = ()
+    rest: tuple[tuple[str, object], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -98,7 +100,8 @@ def _eval(sentence: Term, view: _View) -> _Got:
             return _Got(None, None, ())
         return _Got(number, t, ((t, number),))
     if sentence.grip == "leaf":
-        return _leaf(str(sentence.args[0]), view)
+        field = str(sentence.args[1]) if len(sentence.args) == 2 else "value"
+        return _leaf(str(sentence.args[0]), view, field)
     if sentence.grip == "size":
         return _quantity(str(sentence.args[0].args[0]), view)
     if sentence.grip == "book":
@@ -184,9 +187,12 @@ def _quantity(stream: str, view: _View) -> _Got:
     return _Got(number, at, tuple(rows))
 
 
-def _leaf(stream: str, view: _View) -> _Got:
-    rows = list(view.tape.points(stream, view.t))
-    rows.extend((message.recv_ms, message.value) for message in view.extra if message.stream == stream and message.recv_ms <= view.t)
+def _leaf(stream: str, view: _View, field: str = "value") -> _Got:
+    rows = list(view.tape.series(stream, field, view.t))
+    if field == "value":
+        rows.extend((message.recv_ms, message.value) for message in view.extra if message.stream == stream and message.recv_ms <= view.t)
+    else:
+        rows.extend((message.recv_ms, number) for message in view.extra if message.stream == stream and message.recv_ms <= view.t for name, number in message.columns if name == field)
     if not rows:
         return _Got(None, None, ())
     rows.sort()
@@ -571,7 +577,8 @@ def _compile(sentence: Term, tape: Tape, horizon: int):
 def _build(sentence: Term, tape: Tape, horizon: int, root: Term, whole: Tape):
     grip = sentence.grip
     if grip == "leaf":
-        return _stream(tape, str(sentence.args[0]), "value", horizon)
+        field = str(sentence.args[1]) if len(sentence.args) == 2 else "value"
+        return _stream(tape, str(sentence.args[0]), field, horizon)
     if grip == "size":
         return _stream(tape, str(sentence.args[0].args[0]), "size", horizon)
     if grip == "book":

@@ -7,6 +7,16 @@ from orion.models.cosmo.interpret import Message, interpret
 
 
 _PRICE = ("depth", "deal", "ticker", "fair", "index", "origin")
+_PRICE_COLUMN = {
+    ("ticker", "fair_price"),
+    ("ticker", "index_price"),
+    ("ticker", "max_bid_price"),
+    ("ticker", "min_ask_price"),
+    ("ticker", "low_24"),
+    ("ticker", "high_24"),
+    ("ticker", "bid1"),
+    ("ticker", "ask1"),
+}
 
 
 def price(sentence: Term) -> bool:
@@ -14,7 +24,9 @@ def price(sentence: Term) -> bool:
     if sentence.grip == "book":
         return True
     if sentence.grip == "leaf":
-        return sentence.args[0] in _PRICE
+        if len(sentence.args) == 1:
+            return sentence.args[0] in _PRICE
+        return (sentence.args[0], sentence.args[1]) in _PRICE_COLUMN
     child = sentence.args[0] if sentence.args and isinstance(sentence.args[0], Term) else None
     if sentence.grip in ("hold", "shift", "extreme", "first") and child is not None:
         return price(child)

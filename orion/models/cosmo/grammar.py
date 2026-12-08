@@ -9,6 +9,43 @@ GRIPS = ("plus", "distance", "product", "book", "relation", "time", "count", "su
 _NUMBER = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?")
 STREAMS = ("depth", "deal", "ticker", "fair", "index", "funding", "turn", "origin", "scale")
 _WORDS = ("difference", "ratio", "above", "below")
+# One token per column. The bare stream stays the price, or the funding rate.
+COLUMNS = {
+    "depth_ts_ns": ("depth", "ts_ns"),
+    "depth_cts_ns": ("depth", "cts_ns"),
+    "depth_version": ("depth", "version"),
+    "depth_order_count": ("depth", "order_count"),
+    "depth_flag": ("depth", "flag"),
+    "deal_ts_ns": ("deal", "ts_ns"),
+    "deal_cts_ns": ("deal", "cts_ns"),
+    "deal_trade_id": ("deal", "trade_id"),
+    "deal_t": ("deal", "t"),
+    "deal_o": ("deal", "o"),
+    "deal_m": ("deal", "m"),
+    "ticker_ts_ns": ("ticker", "ts_ns"),
+    "ticker_fair_price": ("ticker", "fair_price"),
+    "ticker_index_price": ("ticker", "index_price"),
+    "ticker_max_bid_price": ("ticker", "max_bid_price"),
+    "ticker_min_ask_price": ("ticker", "min_ask_price"),
+    "ticker_low_24": ("ticker", "low_24"),
+    "ticker_high_24": ("ticker", "high_24"),
+    "ticker_bid1": ("ticker", "bid1"),
+    "ticker_ask1": ("ticker", "ask1"),
+    "ticker_volume24": ("ticker", "volume24"),
+    "ticker_hold_vol": ("ticker", "hold_vol"),
+    "ticker_amount24": ("ticker", "amount24"),
+    "ticker_rise_fall_rate": ("ticker", "rise_fall_rate"),
+    "ticker_rise_fall_value": ("ticker", "rise_fall_value"),
+    "ticker_funding_rate": ("ticker", "funding_rate"),
+    "fair_ts_ns": ("fair", "ts_ns"),
+    "index_ts_ns": ("index", "ts_ns"),
+    "funding_ts_ns": ("funding", "ts_ns"),
+    "funding_max_rate": ("funding", "max_rate"),
+    "funding_min_rate": ("funding", "min_rate"),
+    "funding_next_settle_ms": ("funding", "next_settle_ms"),
+    "funding_type": ("funding", "funding_type"),
+}
+COLUMN_OF = {pair: name for name, pair in COLUMNS.items()}
 
 
 @dataclass(frozen=True)
@@ -18,9 +55,11 @@ class Term:
 
     def __post_init__(self) -> None:
         if self.grip == "leaf":
-            if len(self.args) != 1 or self.args[0] not in STREAMS:
-                raise ValueError("not a stream")
-            return
+            if len(self.args) == 1 and self.args[0] in STREAMS:
+                return
+            if len(self.args) == 2 and (self.args[0], self.args[1]) in COLUMN_OF:
+                return
+            raise ValueError("not a stream")
         if self.grip in abbreviations():
             if self.args:
                 raise ValueError("an abbreviation takes nothing")
@@ -93,6 +132,8 @@ class Term:
 
 def render(node: Term) -> str:
     if node.grip == "leaf":
+        if len(node.args) == 2:
+            return COLUMN_OF[(node.args[0], node.args[1])]
         return str(node.args[0])
     if not node.args:
         return node.grip
@@ -127,6 +168,8 @@ def _parse(text: str, pos: int) -> tuple[Term, int]:
         if pos >= len(text) or text[pos] != ")":
             raise ValueError("a reading name is a sentence")
         return Term(name, tuple(args)), pos + 1
+    if name in COLUMNS:
+        return Term("leaf", COLUMNS[name]), pos
     if name == "book":
         return Term("book"), pos
     if name in STREAMS:
@@ -163,11 +206,12 @@ def _canon(text: str) -> str:
 
 
 def _word(text: str, pos: int) -> tuple[str, int]:
-    start = pos
-    while pos < len(text) and text[pos].isalpha():
-        pos += 1
-    if pos == start:
+    if pos >= len(text) or not text[pos].isalpha():
         raise ValueError("a reading name is a sentence")
+    start = pos
+    pos += 1
+    while pos < len(text) and (text[pos].isalnum() or text[pos] == "_"):
+        pos += 1
     return text[start:pos], pos
 
 
@@ -247,7 +291,7 @@ def order(node: Term) -> Term:
 def vocab() -> tuple[str, ...]:
     """Leaves, grips, the two arities of time, and the four words. ``ask`` is not here."""
     grips = tuple(grip for grip in GRIPS if grip != "time")
-    return STREAMS + grips + (TIME1, TIME2) + _WORDS + tuple(_ABBREV) + tuple(_BODIES)
+    return STREAMS + tuple(COLUMNS) + grips + (TIME1, TIME2) + _WORDS + tuple(_ABBREV) + tuple(_BODIES)
 
 
 def tokens(node: Term) -> tuple[str, ...]:
@@ -255,6 +299,8 @@ def tokens(node: Term) -> tuple[str, ...]:
     if node.grip in _ABBREV:
         return (node.grip,)
     if node.grip == "leaf":
+        if len(node.args) == 2:
+            return (COLUMN_OF[(node.args[0], node.args[1])],)
         return (str(node.args[0]),)
     if node.grip == "book":
         return ("book",)
@@ -296,7 +342,7 @@ def allows(place: str, token: str) -> bool:
     if token in ("factor", "shift", "recur", "step"):
         return False
     budget = int(place.removeprefix("expr"))
-    if token in STREAMS or token == "book" or token == "size":
+    if token in STREAMS or token in COLUMNS or token == "book" or token == "size":
         return True
     if token in _WORDS:
         return False
@@ -315,7 +361,7 @@ def opened(place: str, token: str) -> tuple[str, ...]:
         return ()
     budget = int(place.removeprefix("expr"))
     child = f"expr{budget - 1}"
-    if token in STREAMS or token == "book" or token in _ABBREV:
+    if token in STREAMS or token in COLUMNS or token == "book" or token in _ABBREV:
         return ()
     if token == "size":
         return ("expr0",)
@@ -420,6 +466,8 @@ def from_tokens(sequence: tuple[str, ...]) -> Term:
 def _from(sequence: tuple[str, ...], pos: int) -> tuple[Term, int]:
     token = sequence[pos]
     pos += 1
+    if token in COLUMNS:
+        return Term("leaf", COLUMNS[token]), pos
     if token in STREAMS:
         return Term("leaf", (token,)), pos
     if token == "book":

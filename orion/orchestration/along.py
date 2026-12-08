@@ -65,7 +65,7 @@ def _follow(batches, symbol: int, hold_ms: int, tick: float, lr: float, log, kee
     quiet = 0 if restored is None else restored["quiet"]
     said = ""
     pending: list = []
-    deal_at: int | None = None
+    clock: int | None = None
 
     def _score(turn) -> None:
         nonlocal steps, hits, quiet, context, said
@@ -82,9 +82,10 @@ def _follow(batches, symbol: int, hold_ms: int, tick: float, lr: float, log, kee
             log(rows, steps, hits, spoken)
 
     def _flush(force: bool) -> None:
+        # The sentence reads up to the line. The question waits until every stream has passed it.
         still = []
         for turn in pending:
-            if force or (deal_at is not None and deal_at >= turn.at - hold_ms):
+            if force or (clock is not None and clock > turn.at - hold_ms):
                 _score(turn)
             else:
                 still.append(turn)
@@ -96,8 +97,8 @@ def _follow(batches, symbol: int, hold_ms: int, tick: float, lr: float, log, kee
         del batch
         for message in incoming:
             tape.append(message)
-            if message.stream == "deal":
-                deal_at = message.recv_ms
+            if clock is None or message.recv_ms > clock:
+                clock = message.recv_ms
         while seen < len(tape._mid_at):
             stamp = tape._mid_at[seen]
             mid = tape._mid[seen]
@@ -214,18 +215,68 @@ def _ahead(batches):
         yield item
 
 
+_VALUE = {"depth": "price", "deal": "price", "ticker": "last_price", "fair_price": "price", "index_price": "price", "funding": "rate"}
+_SIZE = {"depth": "qty", "deal": "qty"}
+_SKIP = {"symbol_id", "event_day", "recv_ms"}
+
+
+def _number(cell):
+    """A scalar number. A word or a list stays a word or a list."""
+    if cell is None or isinstance(cell, (str, bytes, list, tuple)):
+        return None
+    try:
+        number = float(cell)
+    except (TypeError, ValueError):
+        return None
+    if number != number or abs(number) == float("inf"):
+        return None
+    return number
+
+
+def _kept(cell):
+    if isinstance(cell, (list, tuple)):
+        return tuple(_kept(item) for item in cell)
+    number = _number(cell)
+    if number is not None:
+        return number
+    return cell if isinstance(cell, str) else str(cell)
+
+
 def _messages(name: str, batch, symbol: int) -> list[Message]:
-    count = batch.num_rows
-    stamps = batch.column("recv_ms").to_pylist()
-    prices = batch.column("price").to_pylist()
-    sizes = batch.column("qty").to_pylist() if "qty" in batch.schema.names else [0.0] * count
-    sides = batch.column("side").to_pylist() if name == "depth" and "side" in batch.schema.names else [""] * count
+    """One row, every column. The price or the rate is the stream. A list stays a list."""
     leaf = {"depth": "depth", "deal": "deal", "ticker": "ticker", "fair_price": "fair", "index_price": "index", "funding": "funding"}[name]
+    columns = {field: batch.column(field).to_pylist() for field in batch.schema.names}
+    value_name = _VALUE[name]
+    size_name = _SIZE.get(name)
     rows = []
-    for stamp, price, size, side in zip(stamps, prices, sizes, sides):
-        if price is None:
-            raise ValueError("a stream has no number")
-        rows.append(Message(symbol, leaf, int(stamp), float(price), "" if side is None else str(side), 0.0 if size is None else float(size)))
+    for index, stamp in enumerate(columns["recv_ms"]):
+        raw = columns[value_name][index]
+        if raw is None:
+            continue
+        size = None
+        if size_name is not None:
+            qty = columns[size_name][index]
+            if qty is None:
+                raise ValueError("a quantity is missing")
+            size = float(qty)
+        side = ""
+        if name == "depth":
+            got = columns["side"][index]
+            side = "" if got is None else str(got)
+        extra = []
+        rest = []
+        for field, values in columns.items():
+            if field in _SKIP or field == value_name or field == size_name or (name == "depth" and field == "side"):
+                continue
+            cell = values[index]
+            if cell is None:
+                continue
+            number = _number(cell)
+            if number is None:
+                rest.append((field, _kept(cell)))
+            else:
+                extra.append((field, number))
+        rows.append(Message(symbol, leaf, int(stamp), float(raw), side, size, tuple(extra), tuple(rest)))
     return rows
 
 
@@ -278,4 +329,4 @@ class _Sides:
         return None
 
     def _apply(self, message: Message) -> Message:
-        return Message(message.symbol, message.stream, message.recv_ms, message.value, self.names[message.side], message.size)
+        return Message(message.symbol, message.stream, message.recv_ms, message.value, self.names[message.side], message.size, message.columns, message.rest)

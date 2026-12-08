@@ -181,3 +181,22 @@ def test_many_stamps_read_one_series():
         term = parse(text)
         got = numbers_at(term, tape, stamps)
         assert got == [at(term, tape, stamp) for stamp in stamps]
+
+
+def test_a_column_stays_the_column():
+    row = Message(
+        7, "ticker", 100, 5.0, "", None,
+        (("bid1", 4.5), ("fair_price", 4.8)),
+        (("zone", "UTC"), ("rise_fall_rates", (0.1, 0.2))),
+    )
+    tape = Tape()
+    tape.append(row)
+    assert at(parse("ticker"), tape, 100) == 5.0
+    assert at(parse("ticker_bid1"), tape, 100) == 4.5
+    assert numbers_at(parse("ticker_bid1"), tape, [100]) == [4.5]
+    assert at(parse("size(ticker)"), tape, 100) is None
+    assert tape._rest["ticker"][0][1][0] == ("zone", "UTC")
+    assert tape._rest["ticker"][0][1][1] == ("rise_fall_rates", (0.1, 0.2))
+    tape.append(Message(7, "funding", 100, 0.0001, "", None, (("max_rate", 0.01),)))
+    assert at(parse("funding"), tape, 100) == 0.0001
+    assert at(parse("funding_max_rate"), tape, 100) == 0.01

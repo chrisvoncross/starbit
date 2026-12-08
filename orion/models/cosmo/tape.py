@@ -22,6 +22,9 @@ class Tape:
         self._mid: list[float] = []
         self._resting: dict[tuple[str, float], float] = {}
         self._ready: dict[tuple[str, str], tuple[int, np.ndarray, np.ndarray]] = {}
+        self._col_at: dict[tuple[str, str], list[int]] = {}
+        self._col: dict[tuple[str, str], list[float]] = {}
+        self._rest: dict[str, list[tuple[int, tuple]]] = {name: [] for name in STREAMS}
 
     def append(self, message) -> None:
         if message.stream not in STREAMS:
@@ -35,13 +38,25 @@ class Tape:
         if message.stream == "depth":
             if message.side not in ("bid", "ask"):
                 raise ValueError("a depth message names a side")
-            if message.size < 0:
+            if message.size is None or message.size < 0:
                 raise ValueError("a size is zero or more")
             self._side.append(message.side)
-            self._rest(message)
+            self._rest_book(message)
         self._recv[message.stream].append(message.recv_ms)
         self._value[message.stream].append(message.value)
-        self._size[message.stream].append(message.size)
+        if message.size is None:
+            if self._size[message.stream]:
+                raise ValueError("a quantity is on every row or on none")
+        else:
+            if len(self._size[message.stream]) != len(self._recv[message.stream]) - 1:
+                raise ValueError("a quantity is on every row or on none")
+            self._size[message.stream].append(message.size)
+        for name, number in message.columns:
+            key = (message.stream, name)
+            self._col_at.setdefault(key, []).append(message.recv_ms)
+            self._col.setdefault(key, []).append(float(number))
+        if message.rest:
+            self._rest[message.stream].append((message.recv_ms, message.rest))
 
     @classmethod
     def from_messages(cls, messages: list) -> Tape:
@@ -74,12 +89,22 @@ class Tape:
 
     def column(self, field: str, stream: str) -> tuple[np.ndarray, np.ndarray]:
         """Times and values, sorted by time then value. One array until the next append."""
-        n = len(self._recv[stream])
+        if field not in ("value", "size"):
+            times = np.asarray(self._col_at.get((stream, field), []), dtype=np.int64)
+            values = np.asarray(self._col.get((stream, field), []), dtype=np.float64)
+            n = len(times)
+        elif field == "size" and len(self._size[stream]) == 0:
+            times = np.empty(0, np.int64)
+            values = np.empty(0, np.float64)
+            n = 0
+        else:
+            n = len(self._recv[stream])
+            values = self._value[stream] if field == "value" else self._size[stream]
+            times = np.asarray(self._recv[stream], dtype=np.int64)
+            values = np.asarray(values, dtype=np.float64)
         hit = self._ready.get((field, stream))
         if hit is not None and hit[0] == n:
             return hit[1], hit[2]
-        values = self._value[stream] if field == "value" else self._size[stream]
-        times = np.asarray(self._recv[stream], dtype=np.int64)
         column = np.asarray(values, dtype=np.float64)
         if n > 1:
             order = np.lexsort((column, times))
@@ -105,7 +130,18 @@ class Tape:
         end = bisect_right(recv, t)
         return tuple(zip(recv[:end], values[:end]))
 
-    def _rest(self, message) -> None:
+    def series(self, stream: str, field: str, t: int) -> tuple[tuple[int, float], ...]:
+        """The named column at or before ``t``. ``value`` and ``size`` are the two original ones."""
+        if field == "value":
+            return self.points(stream, t)
+        if field == "size":
+            return self.sizes(stream, t)
+        times = self._col_at.get((stream, field), [])
+        values = self._col.get((stream, field), [])
+        end = bisect_right(times, t)
+        return tuple(zip(times[:end], values[:end]))
+
+    def _rest_book(self, message) -> None:
         key = (message.side, message.value)
         if message.size == 0:
             self._resting.pop(key, None)

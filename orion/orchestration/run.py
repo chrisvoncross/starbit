@@ -11,11 +11,20 @@ import pyarrow as pa
 from orion.asof import source
 from orion.asof.order import OrderError, disorder, reorder
 
-MEASURED_MS = {"depth": 5_974, "deal": 0}
+# ticker, fair, index, and funding: largest backward step on the 3-minute prefix
+# starting at 1796499300138. A later jump raises instead of releasing early.
+MEASURED_MS = {
+    "depth": 5_974,
+    "deal": 0,
+    "ticker": 0,
+    "fair_price": 0,
+    "index_price": 0,
+    "funding": 0,
+}
 
 WINDOW = (1796499300138, 1796538462031)
 SYMBOL = 187
-STREAMS = ("depth", "deal")
+STREAMS = ("depth", "deal", "ticker", "fair_price", "index_price", "funding")
 SLACK_MS = 0
 SCRATCH = Path("/tmp/starbit-stream")
 
@@ -27,9 +36,10 @@ def run(
     streams: tuple[str, ...] = STREAMS,
     slack_ms: int = SLACK_MS,
 ) -> Iterator[tuple[str, pa.RecordBatch]]:
-    """Plan the window onto the container disk and release one symbol as the bound allows.
+    """Plan the window onto the container disk and release one symbol on one clock.
 
     Other symbols are not kept. A stream without a measured bound does not start.
+    A row leaves once every opened stream's earlier row has left.
     """
 
     if symbol < 0:
@@ -41,13 +51,55 @@ def run(
     body = source.plan(streams, window, scratch)
     source.close(body, slack_ms)
     try:
+        opened = {}
         for name in streams:
             print(f"orchestration stream={name} lateness_ms={MEASURED_MS[name]}", flush=True)
-            for batch in reorder(source.rows(body, name, scratch), MEASURED_MS[name], scratch / name, symbol=symbol):
-                yield name, batch
+            opened[name] = reorder(source.rows(body, name, scratch), MEASURED_MS[name], scratch / name, symbol=symbol)
+        yield from _clock(opened)
     finally:
         plan = scratch / "plan.json"
         plan.unlink(missing_ok=True)
+
+
+def _clock(opened: dict[str, Iterator[pa.RecordBatch]]) -> Iterator[tuple[str, pa.RecordBatch]]:
+    """One recv_ms. A row leaves only once every stream's earlier row has left."""
+
+    order = {name: index for index, name in enumerate(source.RANK)}
+    head: dict[str, tuple[list[int], pa.RecordBatch, int, Iterator[pa.RecordBatch]]] = {}
+
+    def pull(name: str, reader: Iterator[pa.RecordBatch]) -> None:
+        for batch in reader:
+            if batch.num_rows == 0:
+                continue
+            stamps = [int(stamp) for stamp in batch.column("recv_ms").to_pylist()]
+            head[name] = (stamps, batch, 0, reader)
+            return
+
+    for name, reader in opened.items():
+        pull(name, reader)
+    while head:
+        name = min(head, key=lambda item: (head[item][0][head[item][2]], order[item]))
+        stamps, batch, index, reader = head[name]
+        start = index
+        while index < len(stamps):
+            stamp = stamps[index]
+            earlier = False
+            for other, (other_stamps, _batch, other_index, _reader) in head.items():
+                if other == name:
+                    continue
+                other_stamp = other_stamps[other_index]
+                if other_stamp < stamp or (other_stamp == stamp and order[other] < order[name]):
+                    earlier = True
+                    break
+            if earlier:
+                break
+            index += 1
+        yield name, batch.slice(start, index - start)
+        if index >= len(stamps):
+            del head[name]
+            pull(name, reader)
+        else:
+            head[name] = (stamps, batch, index, reader)
 
 
 def measure(
