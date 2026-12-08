@@ -27,6 +27,20 @@ def _deal(rows: list[tuple[int, float, float]]) -> pa.RecordBatch:
     ).to_batches()[0]
 
 
+def test_a_silent_turn_keeps_every_draw_at_zero():
+    from orion.models.cosmo.hound.net import Net
+    from orion.models.cosmo.tape import Tape
+    from orion.models.cosmo.turn import Turn
+    from orion.orchestration.along import _graded
+
+    net = Net()
+    net.fit_vocab()
+    turn = Turn(1, 1000, 1.0, 1000, 1.0, 0, 1.0)
+    graded, _example = _graded(net, [], Tape(), [], turn, 200)
+    assert len(graded) == 16
+    assert all(reward == 0.0 for _sentences, reward, _said in graded)
+
+
 def test_a_short_move_has_no_mark_and_takes_no_step():
     first = _depth([(0, 0, 10.0, 1.0), (0, 1, 12.0, 1.0), (50, 0, 10.0, 0.0), (50, 0, 14.0, 1.0), (50, 1, 12.0, 0.0), (50, 1, 16.0, 1.0)])
     second = _depth(

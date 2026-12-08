@@ -6,7 +6,12 @@ import math
 import random
 from dataclasses import dataclass
 
+import torch
+
 from orion.models.cosmo.grammar import Term, allows, from_tokens, opened, order, render, vocab
+from orion.models.cosmo.hound.encode import mark, token_id
+from orion.models.cosmo.mark import price as is_price
+from orion.models.cosmo.trace.block import Block
 
 _PRICE_HEAD = frozenset({"book", "depth", "deal", "ticker", "fair", "index", "origin", "hold", "extreme", "first", "gate"})
 
@@ -181,6 +186,144 @@ def _follow(token: str, place: str, need: bool) -> tuple[tuple[str, bool], ...]:
     if need and token in ("hold", "extreme", "first"):
         return tuple((slot, slot.startswith("expr")) for slot in slots)
     return tuple((slot, False) for slot in slots)
+
+
+def draw_group(net, context, size: int, chain: int) -> list[tuple[list[Term], list[Term] | None]]:
+    """``size`` chains from one stand. A chain that does not finish three prices returns no prices."""
+    if size < 1 or chain < 1:
+        raise ValueError("the group and the chain are declared")
+    past = net.remember(list(context))
+    check = mark("check")
+    stands, logits = net.push_many([past for _ in range(size)], [check] * size)
+    walks = [_Walk(past, stand, logit) for stand, logit in zip(stands, logits)]
+    limit = size * (chain + 3) * 64
+    for _step in range(limit):
+        if all(walk.mode == "stop" for walk in walks):
+            break
+        opening = [walk for walk in walks if walk.opening]
+        if opening:
+            opened_stands, opened_logits = net.push_many([walk.past for walk in opening], [check] * len(opening))
+            for walk, stand, logit in zip(opening, opened_stands, opened_logits):
+                walk.stand = stand
+                walk.logits = logit
+                walk.opening = False
+            continue
+        active = [walk for walk in walks if walk.mode != "stop" and walk.slots and walk.steps < 64]
+        if not active:
+            for walk in walks:
+                if walk.mode != "stop" and walk.slots:
+                    _drop(walk, chain)
+            break
+        taken = []
+        ids = []
+        for walk in active:
+            place, need = walk.slots.pop(0)
+            chosen = _take(walk.logits, place, need)
+            walk.steps += 1
+            if chosen is None:
+                _drop(walk, chain)
+                continue
+            walk.tokens.append(chosen)
+            walk.slots = list(_follow(chosen, place, need)) + walk.slots
+            if walk.slots:
+                taken.append(walk)
+                ids.append(token_id(chosen))
+        if taken:
+            moved, outs = net.push_many([walk.stand for walk in taken], ids)
+            for walk, stand, logit in zip(taken, moved, outs):
+                walk.stand = stand
+                walk.logits = logit
+        for walk in active:
+            if walk.mode == "stop" or walk.slots:
+                if walk.mode != "stop" and walk.steps >= 64 and walk.slots:
+                    _drop(walk, chain)
+                continue
+            _seal(net, context, walk, chain)
+    return [(walk.thought, None if walk.short else walk.prices) for walk in walks]
+
+
+class _Walk:
+    def __init__(self, past, stand, logits) -> None:
+        self.past = past
+        self.stand = stand
+        self.logits = logits
+        self.slots = [("expr4", False)]
+        self.tokens = []
+        self.steps = 0
+        self.thought = []
+        self.prices = []
+        self.blocks = []
+        self.mode = "thought"
+        self.short = False
+        self.opening = False
+
+
+def _take(logits: torch.Tensor, place: str, need: bool) -> str | None:
+    names = vocab()
+    raw = [float(value) for value in logits.detach()]
+    if len(raw) != len(names):
+        raise ValueError("one logit per token")
+    legal = _legal(names, place, need, raw)
+    if not legal:
+        return None
+    peak = max(raw[index] for index in legal)
+    weights = [math.exp(raw[index] - peak) for index in legal]
+    return names[random.choices(legal, weights=weights, k=1)[0]]
+
+
+def _drop(walk: _Walk, chain: int) -> None:
+    walk.tokens = []
+    walk.steps = 0
+    walk.slots = []
+    if walk.mode == "thought":
+        _prices(walk, chain)
+        return
+    walk.short = True
+    walk.prices = []
+    walk.mode = "stop"
+
+
+def _prices(walk: _Walk, chain: int) -> None:
+    del chain
+    walk.mode = "price"
+    walk.tokens = []
+    walk.steps = 0
+    walk.slots = [("expr4", True)]
+    walk.opening = True
+
+
+def _seal(net, context, walk: _Walk, chain: int) -> None:
+    try:
+        term = from_tokens(tuple(walk.tokens))
+    except ValueError:
+        _drop(walk, chain)
+        return
+    if walk.mode == "price" and not is_price(term):
+        walk.short = True
+        walk.prices = []
+        walk.mode = "stop"
+        walk.slots = []
+        return
+    block = Block((), "learn", None, (), tuple(walk.tokens), (), None, False, None, None, None, None)
+    walk.past = net.close(walk.past, list(context) + walk.blocks, block)
+    walk.blocks.append(block)
+    walk.tokens = []
+    walk.steps = 0
+    if walk.mode == "thought":
+        walk.thought.append(term)
+        if len(walk.thought) >= chain:
+            _prices(walk, chain)
+        else:
+            walk.slots = [("expr4", False)]
+            walk.opening = True
+        return
+    walk.prices.append(term)
+    if len(walk.prices) >= 3:
+        walk.mode = "stop"
+        walk.slots = []
+        return
+    walk.slots = [("expr4", True)]
+    walk.opening = True
 
 
 def _fresh(tokens: tuple[str, ...], dead: set[str]) -> bool:

@@ -13,13 +13,13 @@ from threading import Thread
 
 import torch
 
-from orion.models.cosmo.grammar import order, render, tokens, vocab
-from orion.models.cosmo.hound.fit import Anchor, link, reference, steer
+from orion.models.cosmo.grammar import order, render, tokens
+from orion.models.cosmo.hound.fit import Anchor, reference, steer
 from orion.models.cosmo.hound.keep import KEEP, load, save
 from orion.models.cosmo.hound.net import Net
-from orion.models.cosmo.hound.pick import draw
+from orion.models.cosmo.hound.pick import draw_group
 from orion.models.cosmo.interpret import Message, numbers_at
-from orion.models.cosmo.mark import hit, ordered, price
+from orion.models.cosmo.mark import hit, ordered
 from orion.models.cosmo.tape import Tape
 from orion.models.cosmo.trace.block import Block, SpanNote
 from orion.models.cosmo.turn import Walk, past
@@ -45,6 +45,8 @@ def along(window: tuple[int, int], symbol: int, hold_ms: int = 200, tick: float 
 
 
 def _follow(batches, symbol: int, hold_ms: int, tick: float, lr: float, log, keep=None) -> Ride:
+    # A few tens of thousands of weights. Extra threads spend the step on the launch.
+    torch.set_num_threads(1)
     net = Net()
     net.fit_vocab()
     opt = torch.optim.Adam(net.parameters(), lr=lr)
@@ -124,7 +126,7 @@ def _learn(net, opt, anchor, tape, path, turn, context, hold_ms, tick, steps, hi
     draws = [(sentences, reward) for sentences, reward, _said in graded]
     moved = steer(net, opt, anchor, context, draws)
     if not moved:
-        return steps, hits, quiet + 1, context, ""
+        return steps, hits, quiet + 1, context, example
     for message in past([turn], turn.confirmed, tick):
         tape.append(message)
     best = max(graded, key=lambda item: item[1])
@@ -132,43 +134,23 @@ def _learn(net, opt, anchor, tape, path, turn, context, hold_ms, tick, steps, hi
 
 
 def _graded(net, context, tape, path, turn, hold_ms: int):
-    """Several draws. A draw that does not order stays out of the group."""
-    names = vocab()
+    """Sixteen draws. A short chain and an unordered chain score zero and stay in the group."""
     graded = []
     example = ""
-    for _ in range(_GROUP):
-        spoken: list[Block] = []
-
-        def score(prefix, spoken=spoken, context=context, net=net, names=names):
-            with torch.no_grad():
-                raw = net.logits(list(context) + spoken, prefix).detach()
-            if raw.shape[0] != len(names):
-                raise ValueError("one logit per token")
-            return [float(value) for value in raw]
-
-        thought = []
-        for _step in range(_CHAIN):
-            term = draw(score, price=False)
-            if term is None:
-                break
-            thought.append(term)
-            spoken.append(link(tokens(term)))
-        prices = []
-        for _slot in range(3):
-            term = draw(score, price=True)
-            if term is None or not price(term):
-                prices = []
-                break
-            prices.append(term)
-            spoken.append(link(tokens(term)))
-        if len(prices) < 3:
-            example = _chain(thought, prices, "short")
+    with torch.no_grad():
+        drawn = draw_group(net, context, _GROUP, _CHAIN)
+    for thought, prices in drawn:
+        if prices is None:
+            example = _chain(thought, [], "short")
+            finished = tuple((tokens(term), False) for term in thought)
+            graded.append((finished, 0.0, example))
             continue
         flag = _judge(tape, path, turn, tuple(prices), hold_ms)
+        sentences = tuple((tokens(term), False) for term in thought) + tuple((tokens(term), True) for term in prices)
         if flag is None:
             example = _chain(thought, prices, "unordered")
+            graded.append((sentences, 0.0, example))
             continue
-        sentences = tuple((tokens(term), False) for term in thought) + tuple((tokens(term), True) for term in prices)
         said = _chain(thought, prices, "hit" if flag else "miss")
         graded.append((sentences, 1.0 if flag else 0.0, said))
     return graded, example

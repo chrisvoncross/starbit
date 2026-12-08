@@ -41,7 +41,7 @@ def steer(net: Net, opt, anchor: Anchor, context: list[Block], draws: list[tuple
     center = sum(rewards) / len(rewards)
     spread = (sum((reward - center) ** 2 for reward in rewards) / len(rewards)) ** 0.5
     advantages = [0.0 if spread == 0.0 else (reward - center) / spread for reward in rewards]
-    if all(item == 0.0 for item in advantages) and all(torch.equal(live, frozen) for live, frozen in zip(net.parameters(), anchor.net.parameters())):
+    if all(item == 0.0 for item in advantages):
         return False
     net.fit_vocab()
     anchor.net.fit_vocab()
@@ -50,13 +50,12 @@ def steer(net: Net, opt, anchor: Anchor, context: list[Block], draws: list[tuple
     policy = None
     divergence = None
     used = 0
-    for (sentences, _reward), advantage in zip(draws, advantages):
-        new = _tokens(net, context, sentences, grad=True)
-        if new is None:
-            continue
-        old = _tokens(net, context, sentences, grad=False)
-        frozen = _tokens(anchor.net, context, sentences, grad=False)
-        if old is None or frozen is None or old.shape != new.shape or frozen.shape != new.shape:
+    groups = [sentences for sentences, _reward in draws]
+    news = _group_tokens(net, context, groups, grad=True)
+    olds = _group_tokens(net, context, groups, grad=False)
+    frozens = _group_tokens(anchor.net, context, groups, grad=False)
+    for new, old, frozen, advantage in zip(news, olds, frozens, advantages):
+        if new is None or old is None or frozen is None or old.shape != new.shape or frozen.shape != new.shape:
             continue
         ratio = torch.exp(new.sum() - old.sum())
         term = _policy(ratio, torch.tensor(advantage, dtype=new.dtype))
@@ -98,27 +97,38 @@ def _pair(sentence) -> tuple[tuple[str, ...], bool]:
 
 
 def _tokens(net: Net, context: list[Block], sentences, grad: bool):
-    names = vocab()
-    pieces = []
-    spoken = list(context)
+    found = _group_tokens(net, context, [sentences], grad)
+    return found[0]
+
+
+def _group_tokens(net: Net, context: list[Block], groups, grad: bool):
+    """One reading of the shared stand, then one forward for each sentence."""
     grad_on = torch.enable_grad() if grad else torch.no_grad()
     with grad_on:
-        for sentence in sentences:
-            tokens, as_price = _pair(sentence)
-            slots = sentence_slots(tokens, as_price)
-            if slots is None:
+        stand = net.remember(list(context))
+        return [_walk(net, stand, list(context), sentences) for sentences in groups]
+
+
+def _walk(net: Net, stand, spoken: list[Block], sentences):
+    names = vocab()
+    pieces = []
+    for sentence in sentences:
+        tokens, as_price = _pair(sentence)
+        slots = sentence_slots(tokens, as_price)
+        if slots is None:
+            return None
+        rows = net.ahead(stand, tokens)
+        for index, (token, (place, need)) in enumerate(zip(tokens, slots)):
+            raw = rows[index]
+            legal = torch.tensor(price_mask(place, need, raw.shape[0]), dtype=torch.bool)
+            slot = names.index(token)
+            if not bool(legal[slot]):
                 return None
-            prefix: tuple[str, ...] = ()
-            for token, (place, need) in zip(tokens, slots):
-                raw = net.logits(spoken, prefix)
-                legal = torch.tensor(price_mask(place, need, raw.shape[0]), dtype=torch.bool)
-                index = names.index(token)
-                if not bool(legal[index]):
-                    return None
-                masked = raw.masked_fill(~legal, float("-inf"))
-                pieces.append(torch.log_softmax(masked, dim=-1)[index])
-                prefix = prefix + (token,)
-            spoken.append(link(tokens))
+            masked = raw.masked_fill(~legal, float("-inf"))
+            pieces.append(torch.log_softmax(masked, dim=-1)[slot])
+        block = link(tokens)
+        stand = net.close(stand, spoken, block)
+        spoken.append(block)
     if not pieces:
         return None
     return torch.stack(pieces)

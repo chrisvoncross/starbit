@@ -123,6 +123,55 @@ def _see_earlier(allowed: Tensor, rows: list[int], cols: list[int]) -> None:
     allowed[row.unsqueeze(1), col.unsqueeze(0)] = col.unsqueeze(0) <= row.unsqueeze(1)
 
 
+def block_rows(block: Block, past: list[float]) -> tuple[Tensor, Tensor, Tensor]:
+    """One finished block as it would be appended. ``past`` is every number already on the stand."""
+    ids = [mark("learn" if block.origin == "learn" else "check")]
+    for token in block.sentence:
+        ids.append(token_id(token) if token in vocab() else mark("missing"))
+    notes = list(block.spans or ())
+    numbers: list[float | None] = []
+    if notes:
+        for note in notes:
+            for number in (note.score, note.residual):
+                ids.append(mark("quiet"))
+                numbers.append(None if number is None else float(number))
+    else:
+        ids.append(mark("missing"))
+        numbers.append(None)
+    if block.ask:
+        ids.append(mark("ask"))
+    elif block.verdict == "kept":
+        ids.append(mark("kept"))
+    elif block.verdict == "dead":
+        ids.append(mark("dead"))
+    else:
+        ids.append(mark("none"))
+    values = torch.zeros(1, len(ids))
+    missing = torch.zeros(1, len(ids), dtype=torch.bool)
+    cursor = 1 + len(tuple(block.sentence))
+    local: list[float] = []
+    for number in numbers:
+        if number is None:
+            missing[0, cursor] = True
+        else:
+            center, spread = _scale(list(past) + local + [number])
+            values[0, cursor] = (number - center) / spread
+            local.append(number)
+        cursor += 1
+    return torch.tensor(ids, dtype=torch.long).view(1, -1), values, missing
+
+
+def held_numbers(blocks: list[Block]) -> list[float]:
+    """The numbers on these blocks, in the order the stand stored them."""
+    found: list[float] = []
+    for block in blocks:
+        for note in block.spans or ():
+            for number in (note.score, note.residual):
+                if number is not None:
+                    found.append(float(number))
+    return found
+
+
 def _scale(numbers: list[float]) -> tuple[float, float]:
     if not numbers:
         return 0.0, 1.0
