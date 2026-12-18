@@ -1,0 +1,37 @@
+step 27 flat levels, installed map, net seed 0, bias ones
+series	cut	params	levels	merges32	all_one	min_abs_gaze	max_abs_gaze	loud_vs_0	neighbor_ulps	neighbor_key
+depth_flag	30	asinh,0,1,1	1	0	0	1.818	1.818	1.15..1.15	-	-
+funding_max_rate	30	asinh,0,1,1	1	0	0	0.003	0.003	0.00245..0.00245	-	-
+funding_min_rate	30	asinh,0,1,1	1	0	0	0.003	0.003	0.00376..0.00376	-	-
+funding_next_settle_ms	30	asinh,0,1,1	1	0	0	28.91	28.91	1.69..1.69	-	-
+funding_type	30	asinh,0,1,1	1	0	0	0	0	0..0	-	-
+ticker_low_24	30	asinh,0,1,1	1	0	0	11.43	11.43	1.47..1.47	-	-
+depth_flag	100	asinh,0,1,1	1	0	0	1.818	1.818	1.15..1.15	-	-
+funding	100	asinh,0,1,1	15	0	0	1.8e-05	3.3e-05	9.16e-06..1.69e-05	2.75e+05	4.45e-07
+funding_max_rate	100	asinh,0,1,1	1	0	0	0.003	0.003	0.00245..0.00245	-	-
+funding_min_rate	100	asinh,0,1,1	1	0	0	0.003	0.003	0.00376..0.00376	-	-
+funding_next_settle_ms	100	asinh,0,1,1	1	0	0	28.91	28.91	1.69..1.69	-	-
+funding_type	100	asinh,0,1,1	1	0	0	0	0	0..0	-	-
+ticker_funding_rate	100	asinh,0,1,1	15	0	0	1.8e-05	3.3e-05	1.18e-05..2.17e-05	2.75e+05	6.44e-07
+ticker_high_24	100	asinh,0,1,1	18	0	0	11.5	11.51	1.75..1.75	2	1.53e-07
+ticker_low_24	100	asinh,0,1,1	1	0	0	11.43	11.43	1.47..1.47	-	-
+depth_flag	195	asinh,0,1,1	1	0	0	1.818	1.818	1.15..1.15	-	-
+funding_max_rate	195	asinh,0,1,1	1	0	0	0.003	0.003	0.00245..0.00245	-	-
+funding_min_rate	195	asinh,0,1,1	1	0	0	0.003	0.003	0.00376..0.00376	-	-
+funding_next_settle_ms	195	asinh,0,1,1	1	0	0	28.91	28.91	1.69..1.69	-	-
+funding_type	195	asinh,0,1,1	1	0	0	0	0	0..0	-	-
+ticker_high_24	195	asinh,0,1,1	59	0	0	11.5	11.53	1.75..1.75	2	1.41e-07
+ticker_low_24	195	asinh,0,1,1	1	0	0	11.43	11.43	1.47..1.47	-	-
+depth_flag	199	asinh,0,1,1	1	0	0	1.818	1.818	1.15..1.15	-	-
+funding_max_rate	199	asinh,0,1,1	1	0	0	0.003	0.003	0.00245..0.00245	-	-
+funding_min_rate	199	asinh,0,1,1	1	0	0	0.003	0.003	0.00376..0.00376	-	-
+funding_next_settle_ms	199	asinh,0,1,1	1	0	0	28.91	28.91	1.69..1.69	-	-
+funding_type	199	asinh,0,1,1	1	0	0	0	0	0..0	-	-
+ticker_high_24	199	asinh,0,1,1	59	0	0	11.5	11.53	1.75..1.75	2	1.41e-07
+ticker_low_24	199	asinh,0,1,1	1	0	0	11.43	11.43	1.47..1.47	-	-
+
+gaze 10 vs 20, token depth_version: rel 0.07155
+lone 10 vs lone 20 through _flat: gaze 2.99822 vs 3.6895, token funding_max_rate: rel 0.07294
+loudness, rel key distance to gaze 0, token funding_max_rate: 0.003:0.00245  -0.003:0.00244  1:0.969  1.8184:1.35  11.43:1.68  11.53:1.68  28.91:1.71
+
+failed rows: 0 

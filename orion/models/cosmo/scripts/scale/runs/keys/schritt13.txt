@@ -1,0 +1,120 @@
+step 13: three injections, fresh Net seed 0, cache /tmp/starbit-skala-2
+== known numbers, reproduced
+depth_ts_ns cut 190..194 params ('affine', 1.796831582164e+18, 88288000000.0, 1.0)
+  scale 8.8288e+10 distinct 397323 float32 merges 854 float64 merges 0
+  first float32 pair raw 1796820060054000128 1796820060055000064 gap 999936 ns strain 1.15228e+07 bound 8388608
+  gaze float64 np.float64(-130.5059577731062) np.float64(-130.5059464472635)  float32 np.float32(-130.50595) np.float32(-130.50595)
+single raw 10 -> gaze 2.99822, raw 20 -> gaze 3.6895, different True
+loudest old print on the step-10 windows (39): 2089.41 at t=40 ticker_hold_vol form median
+
+== injections
+width 32, embed (84, 32), look.weight N(0,1) absmax 2.2, look.bias absmax 0
+mul0 = embed * (v*w), bias 0 | mul1 = embed * (v*w + b), b = ones(32) | add = embed + v*w, bias 0
+pre = L2 of first-layer pre-norm rows; key = L2 of k(norm1(.)) all heads; rel = key / mean key norm; dec6 = differs at 6 decimals
+mul0 rebuild equals net.see first-layer keys exactly on 8 values: True
+-- gaze 10 vs 20, token depth_version
+   float32 mul0  pre 52.759  key 5.16245e-07  rel 1.6e-07  max 2.98e-07  exact_diff True  dec6 True
+   float32 mul1  pre 52.759  key 0.181983  rel 0.0564  max 0.0796  exact_diff True  dec6 True
+   float32 add   pre 55.5385  key 0.17502  rel 0.053  max 0.0684  exact_diff True  dec6 True
+   float64 mul0  pre 52.759  key 1.2804e-07  rel 3.98e-08  max 5.03e-08  exact_diff True  dec6 False
+   float64 mul1  pre 52.759  key 0.181983  rel 0.0564  max 0.0796  exact_diff True  dec6 True
+   float64 add   pre 55.5385  key 0.17502  rel 0.053  max 0.0684  exact_diff True  dec6 True
+-- raw 10 vs 20 as flat gaze 2.99822 vs 3.6895, token depth_version
+   float32 mul0  pre 3.64713  key 7.70694e-07  rel 2.39e-07  max 3.58e-07  exact_diff True  dec6 True
+   float32 mul1  pre 3.64713  key 0.194821  rel 0.0596  max 0.0872  exact_diff True  dec6 True
+   float32 add   pre 3.83927  key 0.194906  rel 0.0592  max 0.0675  exact_diff True  dec6 True
+-- depth_version cut 194..198 affine scale 17980: min gaze -389.162 vs max 1.99997
+   float32 mul0  pre 2063.73  key 5.89116  rel 1.96  max 2.31  exact_diff True  dec6 True
+   float32 mul1  pre 2063.73  key 5.74854  rel 1.88  max 2.46  exact_diff True  dec6 True
+   float32 add   pre 2172.46  key 6.47854  rel 1.89  max 2.9  exact_diff True  dec6 True
+-- flat ticker_funding_rate t=15 asinh -1.9e-05 vs flat funding_next_settle_ms t=195 asinh 28.9102, own tokens
+   float32 mul0  pre 170.842  key 3.20213  rel 1.61  max 1.39  exact_diff True  dec6 True
+   float32 mul1  pre 167.933  key 4.58242  rel 1.51  max 1.76  exact_diff True  dec6 True
+   float32 add   pre 160.676  key 2.71127  rel 0.9  max 1.03  exact_diff True  dec6 True
+-- same two flats, both token ticker_funding_rate
+   float32 mul0  pre 116.269  key 2.63055  rel 1.52  max 1.01  exact_diff True  dec6 True
+   float32 mul1  pre 116.269  key 4.03608  rel 1.46  max 1.65  exact_diff True  dec6 True
+   float32 add   pre 160.563  key 2.6882  rel 0.891  max 1.03  exact_diff True  dec6 True
+-- sign-matched |-1.9e-05| vs 28.9102, both token ticker_funding_rate
+   float32 mul0  pre 116.269  key 2.60921  rel 1.51  max 1  exact_diff True  dec6 True
+   float32 mul1  pre 116.269  key 4.03601  rel 1.46  max 1.65  exact_diff True  dec6 True
+   float32 add   pre 160.563  key 2.68808  rel 0.891  max 1.03  exact_diff True  dec6 True
+-- depth_ts_ns first float32 pair as float32 gaze np.float32(-130.50595) vs np.float32(-130.50595)
+   float32 mul0  pre 0  key 0  rel 0  max 0  exact_diff False  dec6 False
+   float32 mul1  pre 0  key 0  rel 0  max 0  exact_diff False  dec6 False
+   float32 add   pre 0  key 0  rel 0  max 0  exact_diff False  dec6 False
+-- depth_ts_ns first float32 pair as float64 gaze -130.5059577731062 vs -130.5059464472635
+   float32 mul0  pre 0  key 0  rel 0  max 0  exact_diff False  dec6 False
+   float32 mul1  pre 0  key 0  rel 0  max 0  exact_diff False  dec6 False
+   float32 add   pre 0  key 0  rel 0  max 0  exact_diff False  dec6 False
+   float64 mul0  pre 9.65453e-05  key 7.13594e-16  rel 2.32e-16  max 3.33e-16  exact_diff True  dec6 False
+   float64 mul1  pre 9.65453e-05  key 1.51387e-09  rel 4.93e-10  max 6.95e-10  exact_diff True  dec6 False
+   float64 add   pre 6.29021e-05  key 2.29427e-09  rel 6.46e-10  max 9.45e-10  exact_diff True  dec6 False
+
+== table, cut ending minute 195 (fit minutes 190..194, past minutes 0..189), installed parameters()
+f32m / f64m: adjacent merges of the sorted distinct band values (past+fit, distinct > 1e-8) after the gaze
+fit_pk: max |gaze| on the fit. pre_pk: max |gaze| on the whole band up to the line
+body_gap: median |neighbor gap| of the distinct fit gaze (installed _body). body_mad: MAD of the distinct fit gaze
+k_*: distinct first-layer keys at 6 decimals, own token, over up to 20000 evenly picked distinct float32 band gaze values ('sampled')
+series                                   form                  distinct    f32m  f64m    fit_pk     pre_pk   body_gap   body_mad sampled k_mul0 k_mul1  k_add
+deal                                     asinh2_median             1524       0     0     1.793      2.903     0.0688          1    1524    285   1524   1524
+deal_cts_ns                              span                      1622       0     0         2      142.8     0.0991      0.811    1622     98   1611   1606
+deal_m                                   median                       2       0     0         1          1          2          1       2      2      2      2
+deal_o                                   median                       3       0     0         1          3          2          1       3      3      3      3
+deal_size                                span                       191       0     0         2      60.75      0.032      0.096     191     83    191    191
+deal_t                                   median                       2       0     0         1          1          2          1       2      2      2      2
+deal_trade_id                            asinh_mean                2024       0     0     1.829      7.819      0.097          1    2024     80   1914   1931
+deal_ts_ns                               span                      1622       0     0         2      142.8     0.0991      0.811    1622     92   1607   1607
+depth_ask                                span                     22377       0     0         2      16.32   8.33e-05     0.0689   20000   8461  20000  20000
+depth_ask_size                           span                     20200       0     0         2      3.027   1.03e-05     0.0491   20000  15237  20000  20000
+depth_bid                                span                     23458       0     0         2       3.03   1.64e-05     0.0131   20000  16307  20000  20000
+depth_bid_size                           span                     20311       0     0         2      3.095   1.03e-05     0.0507   20000  15360  20000  20000
+depth_cts_ns                             least_span              429677    1996     0         2      131.9   2.29e-05      0.945   20000    465  19789  19767
+depth_flag                               flat_asinh                   1       0     0     1.818      1.818          0          0       1      1      1      1
+depth_order_count                        asinh2_median                7       0     0     1.463      1.868      0.732          1       7      7      7      7
+depth_ts_ns                              least_span              397323     854     0         2      130.5   2.27e-05      0.906   20000    376  19488  19718
+depth_version                            median                 6948060       0     0         2      246.4   3.56e-05          1   20000    495  19972  19979
+fair                                     asinh2_median             5997       0     0      1.78      2.905    0.00922          1    5997    568   5997   5997
+fair_ts_ns                               asinh2_median            10507       0     0     1.489      3.086    0.00739          1   10507    370  10507  10507
+funding                                  median                      43       0     0         1         87          2          1      43     35     43     43
+funding_max_rate                         flat_asinh                   1       0     0     0.003      0.003          0          0       1      1      1      1
+funding_min_rate                         flat_asinh                   1       0     0     0.003      0.003          0          0       1      1      1      1
+funding_next_settle_ms                   flat_asinh                   1       0     0     28.91      28.91          0          0       1      1      1      1
+funding_ts_ns                            asinh2_median              193       0     0     1.458      3.123      0.729          1     193     35    193    193
+funding_type                             flat_asinh                   1       0     0         0          0          0          0       1      1      1      1
+index                                    asinh2_median             7639       0     0     1.802       2.93    0.00758          1    7639    936   7639   7639
+index_ts_ns                              asinh2_median            16414       0     0     1.506      3.073     0.0065          1   16414    418  16414  16414
+ticker                                   asinh2_median             1115       0     0     1.856      2.932      0.067          1    1115    391   1115   1115
+ticker_amount24                          asinh2_median             1330       0     0     1.265      3.281     0.0147          1    1330    170   1329   1328
+ticker_ask1                              asinh2_median             2359       0     0      1.86      2.926     0.0295          1    2359    382   2359   2359
+ticker_bid1                              asinh2_median             2349       0     0      1.86      2.926     0.0295          1    2349    360   2349   2349
+ticker_fair_price                        asinh2_median             2335       0     0     1.808      2.918     0.0342          1    2335    584   2335   2335
+ticker_funding_rate                      median                      43       0     0         1         87          2          1      43     14     43     43
+ticker_high_24                           flat_asinh                  59       0     0     11.53      11.53          0          0      59     13     58     59
+ticker_hold_vol                          mean                       275       0     0     1.414      334.9       1.07      0.042     275     27    275    275
+ticker_index_price                       asinh2_median             2930       0     0     1.742      2.909     0.0249          1    2930    535   2930   2930
+ticker_low_24                            flat_asinh                   1       0     0     11.43      11.43          0          0       1      1      1      1
+ticker_max_bid_price                     asinh2_median             2930       0     0     1.742      2.909     0.0242          1    2930    531   2930   2930
+ticker_min_ask_price                     asinh2_median             2851       0     0     1.744      2.909     0.0244          1    2851    429   2851   2851
+ticker_rise_fall_rate                    asinh2_median              258       0     0     1.556      2.851      0.181          1     258    137    258    258
+ticker_rise_fall_rates_0                 asinh2_median              258       0     0     1.556      2.851      0.181          1     258     95    258    258
+ticker_rise_fall_rates_1                 asinh2_median              210       0     0     1.426      2.797      0.178          1     210     80    210    210
+ticker_rise_fall_rates_2                 asinh2_median              181       0     0     1.376       2.77      0.228          1     181     76    181    181
+ticker_rise_fall_rates_3                 asinh2_median              172       0     0     1.526      2.861      0.299          1     172     68    172    172
+ticker_rise_fall_rates_4                 asinh2_median              208       0     0     1.538      2.823      0.208          1     208     77    208    208
+ticker_rise_fall_rates_5                 asinh2_median              154       0     0     1.463      2.802      0.298          1     154     67    154    154
+ticker_rise_fall_rates_of_timezone_0     asinh2_median              339       0     0     1.384      2.937      0.125          1     339    126    339    339
+ticker_rise_fall_rates_of_timezone_1     asinh2_median              258       0     0     1.384      2.767      0.125          1     258    103    258    258
+ticker_rise_fall_rates_of_timezone_2     asinh2_median              258       0     0     1.556      2.851      0.181          1     258     97    258    258
+ticker_rise_fall_value                   asinh2_median             1118       0     0     1.856      2.932      0.067          1    1118    209   1118   1118
+ticker_ts_ns                             asinh2_median             3697       0     0     1.457      3.073     0.0262          1    3697    430   3697   3697
+ticker_volume24                          asinh2_median             1310       0     0     1.266      3.286     0.0147          1    1310    120   1310   1310
+flat rows 7: |gaze| from 0 to 28.91
+worst five by float32 merges, then band peak: depth_cts_ns least_span 1996/429677 pre_pk 131.9, depth_ts_ns least_span 854/397323 pre_pk 130.5, ticker_hold_vol mean 0/275 pre_pk 334.9, depth_version median 0/6948060 pre_pk 246.4, deal_cts_ns span 0/1622 pre_pk 142.8
+
+== decision
+distinct means rel key distance >= 0.0001; 6-decimal rounding splits float32 noise of a few 1e-7
+mul0 collapses 10 vs 20: True (key float32 5.16e-07, float64 1.28e-07, dec6 float64 False)
+mul0 depth_version min vs max: key 5.891 (min < 0 < max, the sign alone splits them)
+mul1: 10 vs 20 distinct True (key 0.182), depth_version min vs max distinct True (key 5.749) -> candidate
+add: 10 vs 20 distinct True (key 0.175), depth_version min vs max distinct True (key 6.479) -> candidate

@@ -1,0 +1,12 @@
+least float32 merges when no form separates
+depth clocks, 5-minute cuts
+raw_hits 0 not_min 0
+t=182 depth_ts_ns min peak 4.141 merged 2189/377951
+t=182 depth_cts_ns min peak 4.112 merged 2977/408640
+t=195 depth_ts_ns span peak 2 merged 854/397323
+t=195 depth_cts_ns span peak 2 merged 1996/429677
+t=197 depth_ts_ns min peak 4.091 merged 3777/399452
+t=197 depth_cts_ns min peak 4.084 merged 5097/432010
+windows 39 fallback 0 clean_bad 0 legal_fail 0 peak_fail 0
+holdout 1620/1620
+pass

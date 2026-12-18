@@ -1,0 +1,56 @@
+step 31 symbol 187 wide five channels
+begin 1797532027077 end 1797575440917 hours 12.059
+table ticker files 9648 symbol rows 39473
+table funding files 3181 symbol rows 2628
+table deal files 9648 symbol rows 15570
+table fair_price files 9648 symbol rows 22048
+table index_price files 9648 symbol rows 11918
+clock ticker_ts_ns n 18549 center 1.79758e+18 W 2.56e+08 index -168786..586 max 168786 limit 8388608 over 0 peak 2 legal 18549/18549 merges 0
+clock funding_ts_ns n 1239 center 1.79758e+18 W 2.56e+08 index -168518..466 max 168518 limit 8388608 over 0 peak 2 legal 1239/1239 merges 0
+clock deal_ts_ns n 7087 center 1.79758e+18 W 2.56e+08 index -168756..564 max 168756 limit 8388608 over 0 peak 2 legal 7087/7087 merges 0
+clock deal_cts_ns n 7087 center 1.79758e+18 W 2.56e+08 index -168756..564 max 168756 limit 8388608 over 0 peak 2 legal 7087/7087 merges 0
+clock fair_ts_ns n 9976 center 1.79758e+18 W 2.56e+08 index -168897..439 max 168897 limit 8388608 over 0 peak 2 legal 9976/9976 merges 0
+clock index_ts_ns n 5754 center 1.79758e+18 W 2.56e+08 index -168701..535 max 168701 limit 8388608 over 0 peak 2 legal 5754/5754 merges 0
+four rows, width from every value up to the cut, five channels
+ticker_hold_vol cuts 12 encoded 12 flat 0 over_limit 0 merge_cuts 0 rows 39473
+funding cuts 12 encoded 12 flat 0 over_limit 0 merge_cuts 0 rows 2628
+ticker_funding_rate cuts 12 encoded 12 flat 0 over_limit 0 merge_cuts 0 rows 39473
+ticker_high_24 cuts 12 encoded 11 flat 1 over_limit 0 merge_cuts 0 rows 39473
+deal_size cuts 12 encoded 12 flat 0 over_limit 0 merge_cuts 0 rows 15570
+wide rows, width from every value up to the cut, five channels
+deal_trade_id cuts 12 encoded 12 flat 0 over_limit 0 merge_cuts 0 rows 15570
+ticker_volume24 cuts 12 encoded 12 flat 0 over_limit 0 merge_cuts 0 rows 39473
+ticker_amount24 cuts 12 encoded 12 flat 0 over_limit 0 merge_cuts 0 rows 39473
+index cuts 12 encoded 12 flat 0 over_limit 0 merge_cuts 0 rows 11918
+ticker_index_price cuts 12 encoded 12 flat 0 over_limit 0 merge_cuts 0 rows 39473
+ticker_max_bid_price cuts 12 encoded 12 flat 0 over_limit 0 merge_cuts 0 rows 39473
+ticker_min_ask_price cuts 12 encoded 12 flat 0 over_limit 0 merge_cuts 0 rows 39473
+installed one-number rule, last five minutes as fit, step-21 bar
+deal asinh2 fit 27 band 456 merges 0 fit_peak 1.602 prefix_peak 3.968 ok 1
+deal_m asinh fit 27 band 2 merges 0 fit_peak 0.8814 prefix_peak 1.444 ok 1
+deal_o asinh fit 27 band 3 merges 0 fit_peak 1.818 prefix_peak 1.818 ok 1
+deal_t affine fit 27 band 2 merges 0 fit_peak 1 prefix_peak 1 ok 1
+fair asinh2 fit 35 band 471 merges 0 fit_peak 1.463 prefix_peak 3.987 ok 1
+funding_max_rate no fit rows
+funding_min_rate no fit rows
+funding_next_settle_ms asinh fit 5 band 4 merges 0 fit_peak 28.91 prefix_peak 28.91 ok 1
+funding_type asinh fit 5 band 1 merges 0 fit_peak 0 prefix_peak 0 ok 1
+ticker asinh2 fit 76 band 456 merges 0 fit_peak 1.56 prefix_peak 3.968 ok 1
+ticker_ask1 asinh2 fit 76 band 470 merges 0 fit_peak 1.433 prefix_peak 3.977 ok 1
+ticker_bid1 asinh2 fit 76 band 463 merges 0 fit_peak 1.523 prefix_peak 3.987 ok 1
+ticker_fair_price asinh2 fit 76 band 462 merges 0 fit_peak 1.433 prefix_peak 3.977 ok 1
+ticker_low_24 asinh fit 76 band 11 merges 0 fit_peak 0.004206 prefix_peak 0.3256 ok 1
+ticker_rise_fall_rate asinh2 fit 76 band 464 merges 0 fit_peak 1.57 prefix_peak 2.88 ok 1
+ticker_rise_fall_value asinh2 fit 76 band 456 merges 0 fit_peak 1.56 prefix_peak 3.652 ok 1
+depth rows 3177278 bid 1591493 ask 1585785 other_side 0 recv 1797532087313..1797575439375
+clock depth_ts_ns n 179942 center 1.79758e+18 W 2.56e+08 index -168785..559 max 168785 limit 8388608 over 0 peak 2 legal 179942/179942 merges 0
+clock depth_cts_ns n 178061 center 1.79758e+18 W 2.56e+08 index -168764..580 max 168764 limit 8388608 over 0 peak 2 legal 178061/178061 merges 0
+book, width 256 times the smallest positive gap of the last five minutes
+depth_bid n 1019 center 0.004221 W 0.000256 index -2..1407 max 1407 limit 8388608 over 0 peak 2 legal 1019/1019 merges 0 gap 1e-06
+depth_ask n 1085 center 0.0045235 W 0.000256 index -1..2685 max 2685 limit 8388608 over 0 peak 2 legal 1085/1085 merges 0 gap 1e-06
+depth_bid_size n 268472 center 339188 W 256 index -1325..1733044 max 1733044 limit 8388608 over 0 peak 2 legal 268472/268472 merges 0 gap 1
+depth_ask_size n 273334 center 272702 W 256 index -1065..1675588 max 1675588 limit 8388608 over 0 peak 2 legal 273334/273334 merges 0 gap 1
+depth_version n 1439281 center 2.66458e+09 W 256 index -3427..2396899 max 2396899 limit 8388608 over 0 peak 2 legal 1439281/1439281 merges 0 gap 1
+installed one-number rule, last five minutes as fit, step-21 bar
+depth_flag asinh fit 5624 band 2 merges 0 fit_peak 1.818 prefix_peak 1.818 ok 1
+depth_order_count asinh_z fit 5624 band 6 merges 0 fit_peak 1.436 prefix_peak 2.419 ok 1

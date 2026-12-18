@@ -1,0 +1,14 @@
+fresh Net seed 0, look.bias absmax 0
+last.pt model keys starting with look: []
+grid -3..3, 1000 values: distinct first-layer keys 585
+  among the 984 values with |v| >= 0.05: distinct keys 569, largest key gap 0.00256
+  v 0.001 vs 0.002: key max diff 0.26
+  v 0.003 vs 0.006: key max diff 0.241
+  v 0.01 vs 0.02: key max diff 0.0453
+  v 0.03 vs 0.06: key max diff 0.00552
+  v 0.1 vs 0.2: key max diff 0.000502
+  v 1 vs 2: key max diff 4.89e-06
+  v 3 vs 6: key max diff 7.15e-07
+  v 389 vs 778: key max diff 0
+  v 1.8e+18 vs 3.6e+18: key max diff 1.16
+depth_version t=199 params affine scale 17980: 1000 distinct tape values, distinct float32 gaze 1000, distinct first-layer keys 75

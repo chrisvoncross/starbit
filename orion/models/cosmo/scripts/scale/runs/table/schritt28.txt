@@ -1,0 +1,57 @@
+step 28 refit and overflow
+
+refit: values seen by both cuts, how many get another float32 4-tuple
+series	first	second	center1	W1	center2	W2	shared	differ	fine_only	index_differs
+frozen: first center and W on every value of the second cut
+depth_ts_ns	190	195	1.7968313062285e+18	2.56e+08	1.796831582164e+18	2.56e+08	390923	390923	0	390923
+depth_bid	190	195	50510.5	25.6	50470	25.6	23455	23455	0	23455
+depth_ts_ns	195	199	1.796831582164e+18	2.56e+08	1.7968318086635e+18	2.56e+08	397323	397323	0	397323
+depth_bid	195	199	50470	25.6	50439.649999999994	25.6	23458	23458	0	23458
+series	first	second	band	legal	merges32	index	max_chan	second_fit_gap_fine	second_fit_index	verdict
+depth_ts_ns	190	195	397323	397323/397323	0	-43930..1768	2	0.015625	601..1768	pass
+depth_bid	190	195	23458	23458/23458	0	-724..14	2	0.015625	-478..3	pass
+depth_ts_ns	195	199	400305	400305/400305	0	-45008..1404	2	0.015625	469..1404	pass
+depth_bid	195	199	23458	23458/23458	0	-722..15	2	0.015625	-50..3	pass
+
+overflow: whole cached reach, minutes 0..198, limit 131072
+series	center_cut	band	index	max_abs_index	max_chan	span_hours	under_limit
+depth_ts_ns	5	400305	-617..45795	45795	2	3.3	1
+depth_ts_ns	195	400305	-45008..1404	45008	2	3.3	1
+depth_ts_ns	199	400305	-45893..519	45893	2	3.3	1
+depth_cts_ns	5	432951	-619..45793	45793	2	3.3	1
+depth_cts_ns	195	432951	-45016..1397	45016	2	3.3	1
+depth_cts_ns	199	432951	-45893..519	45893	2	3.3	1
+deal_ts_ns	5	1646	-533..45859	45859	2	3.299	1
+deal_ts_ns	195	1646	-45038..1354	45038	2	3.299	1
+deal_ts_ns	199	1646	-45919..473	45919	2	3.299	1
+deal_cts_ns	5	1646	-533..45859	45859	2	3.299	1
+deal_cts_ns	195	1646	-45038..1354	45038	2	3.299	1
+deal_cts_ns	199	1646	-45919..473	45919	2	3.299	1
+ticker_ts_ns	5	3754	-567..45835	45835	2	3.3	1
+ticker_ts_ns	195	3754	-45119..1284	45119	2	3.3	1
+ticker_ts_ns	199	3754	-45933..469	45933	2	3.3	1
+fair_ts_ns	5	10620	-479..45926	45926	2	3.3	1
+fair_ts_ns	195	10620	-45100..1304	45100	2	3.3	1
+fair_ts_ns	199	10620	-45900..504	45900	2	3.3	1
+index_ts_ns	5	16623	-575..45836	45836	2	3.3	1
+index_ts_ns	195	16623	-45060..1351	45060	2	3.3	1
+index_ts_ns	199	16623	-45953..458	45953	2	3.3	1
+funding_ts_ns	5	197	-471..45938	45938	2	3.3	1
+funding_ts_ns	195	197	-45003..1406	45003	2	3.3	1
+funding_ts_ns	199	197	-45937..472	45937	2	3.3	1
+depth_bid	30	23458	-689..49	689	2	nan	1
+depth_bid	195	23458	-722..15	722	2	nan	1
+depth_bid	199	23458	-721..16	721	2	nan	1
+depth_ask	30	22468	-21..800	800	2	nan	1
+depth_ask	195	22468	-55..766	766	2	nan	1
+depth_ask	199	22468	-52..768	768	2	nan	1
+depth_bid_size	30	20421	-23..1174	1174	2	nan	1
+depth_bid_size	195	20421	-23..1174	1174	2	nan	1
+depth_bid_size	199	20421	-22..1175	1175	2	nan	1
+depth_ask_size	30	20307	-22..1149	1149	2	nan	1
+depth_ask_size	195	20307	-22..1149	1149	2	nan	1
+depth_ask_size	199	20307	-22..1149	1149	2	nan	1
+depth_version	30	6999044	-5270..22203	22203	2	nan	1
+depth_version	195	6999044	-27054..419	27054	2	nan	1
+depth_version	199	6999044	-27333..140	27333	2	nan	1
+overflow rows: 0

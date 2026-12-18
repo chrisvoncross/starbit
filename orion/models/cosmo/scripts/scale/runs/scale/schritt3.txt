@@ -1,0 +1,112 @@
+rule mad if MAD>0 else std if std>0 else flat asinh
+pass: legal pick, unit spread 1, mad peak ratio >= 0.1, loudness stable
+slice first rows 260370 series 52 events 1820643
+mad peaks 40 ratio 0.1857 missing 0 pass
+deal mad n 84 pick asinh_median peak 2.831 body 0.01915 spread 1
+deal_cts_ns mad n 84 pick asinh_median peak 2.206 body 0.03986 spread 1
+deal_m std n 84 pick mean peak 1.049 body 2.002 spread 1
+deal_o std n 84 pick asinh_mean peak 2.491 body 1.537 spread 1
+deal_size mad n 84 pick asinh_level peak 5.98 body 0.07915 spread 1
+deal_t std n 84 pick mean peak 1.183 body 2.028 spread 1
+deal_trade_id mad n 84 pick asinh_median peak 2.215 body 0.01773 spread 1
+deal_ts_ns mad n 84 pick asinh_median peak 2.206 body 0.03986 spread 1
+depth_ask mad n 130588 pick asinh_median peak 6.407 body 0.001216 spread 1
+depth_ask_size mad n 130588 pick asinh_median peak 8.595 body 0.0006919 spread 1
+depth_bid mad n 128860 pick asinh_median peak 6.727 body 0.001222 spread 1
+depth_bid_size mad n 128860 pick asinh_median peak 8.589 body 0.0006723 spread 1
+depth_cts_ns mad n 259448 pick asinh_mean peak 1.596 body 1.669e-05 spread 1
+depth_flag flat n 259448 level 3 pick asinh peak 1.818
+depth_order_count mad n 259448 pick asinh_mean peak 2.336 body 0.6545 spread 1
+depth_ts_ns mad n 259448 pick asinh_mean peak 1.596 body 2.18e-05 spread 1
+depth_version mad n 259448 pick asinh_mean peak 1.664 body 1.301e-05 spread 1
+fair mad n 282 pick asinh_median peak 2.29 body 0.00913 spread 1
+fair_ts_ns mad n 282 pick asinh_mean peak 1.85 body 0.007435 spread 1
+funding std n 5 pick min peak 2.5 body 2.5 spread 1
+funding_max_rate flat n 5 level 0.003 pick asinh peak 0.003
+funding_min_rate flat n 5 level -0.003 pick asinh peak 0.003
+funding_next_settle_ms flat n 5 level 1.79683e+12 pick asinh peak 28.91
+funding_ts_ns mad n 5 pick asinh_median peak 1.635 body 0.8147 spread 1
+funding_type flat n 5 level 0 pick asinh peak 0
+index mad n 458 pick asinh_median peak 2.473 body 0.007249 spread 1
+index_ts_ns mad n 458 pick asinh_mean peak 1.698 body 0.006913 spread 1
+ticker mad n 93 pick asinh_median peak 2.315 body 0.06749 spread 1
+ticker_amount24 mad n 93 pick asinh_median peak 4.496 body 0.02039 spread 1
+ticker_ask1 mad n 93 pick asinh_median peak 2.425 body 0.03014 spread 1
+ticker_bid1 mad n 93 pick asinh_median peak 2.416 body 0.03037 spread 1
+ticker_fair_price mad n 93 pick asinh_median peak 2.504 body 0.03816 spread 1
+ticker_funding_rate std n 93 pick asinh_mean peak 1.851 body 2.48 spread 1
+ticker_high_24 std n 93 pick asinh_mean peak 1.686 body 1.18 spread 1
+ticker_hold_vol mad n 93 pick asinh_median peak 6.199 body 1 spread 1
+ticker_index_price mad n 93 pick asinh_median peak 2.461 body 0.03099 spread 1
+ticker_low_24 flat n 93 level 46157 pick asinh peak 11.43
+ticker_max_bid_price mad n 93 pick asinh_median peak 2.463 body 0.03081 spread 1
+ticker_min_ask_price mad n 93 pick asinh_median peak 2.458 body 0.03087 spread 1
+ticker_rise_fall_rate mad n 93 pick asinh_median peak 2.346 body 0.1251 spread 1
+ticker_rise_fall_rates_0 mad n 93 pick asinh_median peak 2.346 body 0.1251 spread 1
+ticker_rise_fall_rates_1 mad n 93 pick asinh_median peak 2.295 body 0.1555 spread 1
+ticker_rise_fall_rates_2 mad n 93 pick asinh_median peak 2.281 body 0.1745 spread 1
+ticker_rise_fall_rates_3 mad n 93 pick asinh_median peak 2.43 body 0.1687 spread 1
+ticker_rise_fall_rates_4 mad n 93 pick asinh_median peak 2.295 body 0.1526 spread 1
+ticker_rise_fall_rates_5 mad n 93 pick asinh_mean peak 2.277 body 0.1821 spread 1
+ticker_rise_fall_rates_of_timezone_0 mad n 93 pick asinh_median peak 2.314 body 0.1258 spread 1
+ticker_rise_fall_rates_of_timezone_1 mad n 93 pick asinh_median peak 2.314 body 0.1151 spread 1
+ticker_rise_fall_rates_of_timezone_2 mad n 93 pick asinh_median peak 2.346 body 0.1251 spread 1
+ticker_rise_fall_value mad n 93 pick asinh_median peak 2.315 body 0.06749 spread 1
+ticker_ts_ns mad n 93 pick asinh_mean peak 1.71 body 0.03781 spread 1
+ticker_volume24 mad n 93 pick asinh_median peak 4.497 body 0.02035 spread 1
+slice last rows 282892 series 52 events 1978157
+mad peaks 40 ratio 0.1751 missing 0 pass
+deal mad n 51 pick asinh_median peak 2.083 body 0.05409 spread 1
+deal_cts_ns mad n 51 pick asinh_median peak 1.532 body 0.05089 spread 1
+deal_m std n 51 pick mean peak 1.195 body 2.032 spread 1
+deal_o std n 51 pick asinh_mean peak 2.014 body 1.326 spread 1
+deal_size mad n 51 pick asinh_median peak 7.106 body 0.454 spread 1
+deal_t std n 51 pick mean peak 1.061 body 2.003 spread 1
+deal_trade_id mad n 51 pick asinh_median peak 1.528 body 0.04565 spread 1
+deal_ts_ns mad n 51 pick asinh_median peak 1.532 body 0.05089 spread 1
+depth_ask mad n 142204 pick asinh_median peak 5.543 body 0.001512 spread 1
+depth_ask_size mad n 142204 pick asinh_median peak 8.6 body 0.0006513 spread 1
+depth_bid mad n 139773 pick asinh_median peak 6.707 body 0.001462 spread 1
+depth_bid_size mad n 139773 pick asinh_median peak 8.626 body 0.0005971 spread 1
+depth_cts_ns mad n 281977 pick asinh_mean peak 1.51 body 1.485e-05 spread 1
+depth_flag flat n 281977 level 3 pick asinh peak 1.818
+depth_order_count mad n 281977 pick asinh_median peak 2.377 body 0.6379 spread 1
+depth_ts_ns mad n 281977 pick asinh_mean peak 1.51 body 1.958e-05 spread 1
+depth_version mad n 281977 pick asinh_mean peak 1.681 body 1.185e-05 spread 1
+fair mad n 325 pick asinh_median peak 2.891 body 0.01132 spread 1
+fair_ts_ns mad n 325 pick asinh_mean peak 1.674 body 0.006926 spread 1
+funding std n 5 pick asinh_mean peak 1.604 body 1.221 spread 1
+funding_max_rate flat n 5 level 0.003 pick asinh peak 0.003
+funding_min_rate flat n 5 level -0.003 pick asinh peak 0.003
+funding_next_settle_ms flat n 5 level 1.79683e+12 pick asinh peak 28.91
+funding_ts_ns mad n 5 pick asinh_median peak 1.632 body 0.8161 spread 1
+funding_type flat n 5 level 0 pick asinh peak 0
+index mad n 440 pick asinh_median peak 2.895 body 0.009789 spread 1
+index_ts_ns mad n 440 pick asinh_mean peak 1.64 body 0.006838 spread 1
+ticker mad n 94 pick asinh_median peak 2.799 body 0.09641 spread 1
+ticker_amount24 mad n 94 pick asinh_median peak 4.494 body 0.04659 spread 1
+ticker_ask1 mad n 94 pick asinh_median peak 2.865 body 0.04211 spread 1
+ticker_bid1 mad n 94 pick asinh_median peak 2.839 body 0.04713 spread 1
+ticker_fair_price mad n 94 pick asinh_median peak 3.072 body 0.04282 spread 1
+ticker_funding_rate std n 94 pick mean peak 1.616 body 1.616 spread 1
+ticker_high_24 std n 94 pick asinh_mean peak 3.29 body 0.5748 spread 1
+ticker_hold_vol mad n 94 pick asinh_median peak 3.993 body 0.3085 spread 1
+ticker_index_price mad n 94 pick asinh_median peak 2.984 body 0.03549 spread 1
+ticker_low_24 flat n 94 level 46157 pick asinh peak 11.43
+ticker_max_bid_price mad n 94 pick asinh_median peak 2.984 body 0.03498 spread 1
+ticker_min_ask_price mad n 94 pick asinh_median peak 2.984 body 0.03499 spread 1
+ticker_rise_fall_rate mad n 94 pick asinh_median peak 2.888 body 0.2272 spread 1
+ticker_rise_fall_rates_0 mad n 94 pick asinh_median peak 2.888 body 0.2272 spread 1
+ticker_rise_fall_rates_1 mad n 94 pick asinh_median peak 2.678 body 0.2136 spread 1
+ticker_rise_fall_rates_2 mad n 94 pick asinh_median peak 2.763 body 0.2907 spread 1
+ticker_rise_fall_rates_3 mad n 94 pick asinh_median peak 2.763 body 0.2907 spread 1
+ticker_rise_fall_rates_4 mad n 94 pick asinh_median peak 2.839 body 0.2304 spread 1
+ticker_rise_fall_rates_5 mad n 94 pick asinh_median peak 2.789 body 0.2911 spread 1
+ticker_rise_fall_rates_of_timezone_0 mad n 94 pick asinh_median peak 2.709 body 0.2033 spread 1
+ticker_rise_fall_rates_of_timezone_1 mad n 94 pick asinh_median peak 2.848 body 0.2032 spread 1
+ticker_rise_fall_rates_of_timezone_2 mad n 94 pick asinh_median peak 2.888 body 0.2272 spread 1
+ticker_rise_fall_value mad n 94 pick asinh_median peak 2.799 body 0.09641 spread 1
+ticker_ts_ns mad n 94 pick asinh_mean peak 1.691 body 0.03632 spread 1
+ticker_volume24 mad n 94 pick asinh_median peak 4.497 body 0.04656 spread 1
+loudness flips 0 form flips 5 forms deal_size mad:asinh_level->mad:asinh_median; depth_order_count mad:asinh_mean->mad:asinh_median; funding std:min->std:asinh_mean; ticker_funding_rate std:asinh_mean->std:mean; ticker_rise_fall_rates_5 mad:asinh_mean->mad:asinh_median
+overall pass

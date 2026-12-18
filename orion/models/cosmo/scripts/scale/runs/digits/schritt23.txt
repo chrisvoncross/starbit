@@ -1,0 +1,10 @@
+series	form	n	min_rel	median_rel	ok
+depth_bid	asinh2_median	2000	1.26e-05	0.0005847	0
+depth_bid	span	2000	1.005e-05	1.03e-05	1
+depth_ask	asinh2_median	2000	5.543e-06	0.0006921	0
+depth_ask	span	2000	6.272e-05	0.0001179	1
+depth_bid_size	asinh2_median	2000	1.803e-05	0.0002448	0
+depth_bid_size	span	2000	9.358e-06	1.133e-05	1
+depth_ask_size	asinh2_median	2000	4.223e-05	0.0002555	0
+depth_ask_size	span	2000	9.911e-06	1.018e-05	1
+fail

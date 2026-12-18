@@ -1,0 +1,30 @@
+step 35 one-number key gap, every adjacent float32 gaze
+begin 1797532027077 end 1797575440917 hours 12.059
+bar 0.001
+table ticker files 9648 symbol rows 39473
+table funding files 3181 symbol rows 2628
+table deal files 9648 symbol rows 15570
+table fair_price files 9648 symbol rows 22048
+table index_price files 9648 symbol rows 11918
+small one-number
+fail deal cuts 12 steps 12 under 11 worst 6.05e-07 median 7.021e-07 n 456 form asinh2 rows 15570
+ok deal_m cuts 12 steps 12 under 0 worst 0.3267 median 0.3267 n 2 form asinh rows 15570
+ok deal_o cuts 12 steps 12 under 0 worst 0.07927 median 0.1495 n 3 form asinh rows 15570
+ok deal_t cuts 12 steps 12 under 0 worst 1.522 median 1.522 n 2 form affine rows 15570
+fail fair cuts 12 steps 12 under 11 worst 6.476e-07 median 7.379e-07 n 471 form asinh2 rows 22048
+funding_max_rate empty
+funding_min_rate empty
+fail funding_next_settle_ms cuts 12 steps 11 under 11 worst 9.635e-08 median 1.342e-07 n 4 form asinh rows 2628
+funding_type cuts 12 steps 0 rows 2628
+fail ticker cuts 12 steps 12 under 11 worst 7.323e-07 median 8.609e-07 n 456 form asinh2 rows 39473
+fail ticker_ask1 cuts 12 steps 12 under 11 worst 1.435e-06 median 0.0002426 n 470 form asinh2 rows 39473
+fail ticker_bid1 cuts 12 steps 12 under 11 worst 1.735e-06 median 0.0002769 n 463 form asinh2 rows 39473
+fail ticker_fair_price cuts 12 steps 12 under 11 worst 8.177e-07 median 9.31e-07 n 462 form asinh2 rows 39473
+fail ticker_low_24 cuts 12 steps 11 under 9 worst 6.464e-06 median 0.0004658 n 11 form asinh rows 39473
+fail ticker_rise_fall_rate cuts 12 steps 12 under 10 worst 3.523e-05 median 0.0002691 n 464 form asinh2 rows 39473
+fail ticker_rise_fall_value cuts 12 steps 12 under 11 worst 2.269e-05 median 0.0002604 n 456 form asinh2 rows 39473
+depth rows 3177278 bid 1591493 ask 1585785 other_side 0 recv 1797532087313..1797575439375
+depth one-number
+ok depth_flag cuts 12 steps 11 under 0 worst 0.2512 median 0.2512 n 2 form asinh rows 3177278
+ok depth_order_count cuts 12 steps 12 under 0 worst 0.06179 median 0.3657 n 6 form asinh_z rows 3177278
+fail series 10

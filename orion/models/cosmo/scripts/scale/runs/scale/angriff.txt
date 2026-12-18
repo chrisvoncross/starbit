@@ -1,0 +1,17 @@
+cache /tmp/starbit-skala-2 minutes 199
+
+case 1: older prints mapped with the 5-minute fit
+windows 38 with_collision 1
+deal_ts_ns: windows 1; worst t=180 lost 2/1523 distinct; widest pair 1.796821557603e+18..1.796821557604e+18 gap 999936 -> -4.41565571; fit asinh2 center 1.796830628e+18 scale 1.00019e+06 divisor 0.794958
+deal_cts_ns: windows 1; worst t=180 lost 2/1523 distinct; widest pair 1.796821557603e+18..1.796821557604e+18 gap 999936 -> -4.41565571; fit asinh2 center 1.796830628e+18 scale 1.00019e+06 divisor 0.794958
+
+case 2: flat in the fit, moving in the holdout minute
+flat fits with a moving holdout 3 kept 3
+
+case 3: repeated prints own the MAD (print MAD / distinct-value MAD < 0.01)
+moving MAD fits 1583 owned by repeats 5
+t=180 deal_cts_ns asinh2 prints 91 distinct 41 top two values hold 51 mad 1.00019e+06 distinct mad 7.1107e+10 ratio 1.41e-05
+t=180 deal_ts_ns asinh2 prints 91 distinct 41 top two values hold 51 mad 1.00019e+06 distinct mad 7.1107e+10 ratio 1.41e-05
+t=115 deal_cts_ns asinh2 prints 87 distinct 42 top two values hold 44 mad 999936 distinct mad 5.68385e+10 ratio 1.76e-05
+t=115 deal_ts_ns asinh2 prints 87 distinct 42 top two values hold 44 mad 999936 distinct mad 5.68385e+10 ratio 1.76e-05
+t=170 ticker_hold_vol asinh2 prints 90 distinct 5 top two values hold 64 mad 7 distinct mad 1057 ratio 0.00662
