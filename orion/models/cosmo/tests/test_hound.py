@@ -241,6 +241,123 @@ def test_a_killed_step_reloads_the_weights_the_memory_and_the_reference(tmp_path
     assert not (root / "best.pt").exists()
 
 
+def test_the_piece_up_to_the_line_changes_the_next_token_and_the_future_stays_out():
+    from orion.models.cosmo.hound.encode import mark
+    from orion.models.cosmo.hound.look import patches
+    from orion.models.cosmo.interpret import Message
+    from orion.models.cosmo.tape import Tape
+
+    def piece(late: float) -> Tape:
+        tape = Tape()
+        tape.append(Message(7, "deal", 0, 10.0))
+        tape.append(Message(7, "deal", 1500, 12.0))
+        tape.append(Message(7, "deal", 3000, late))
+        return tape
+
+    early = patches(piece(9.0), 1600)
+    assert 0 in early[3] and 1500 in early[3]
+    assert all(stamp <= 1600 for stamp in early[3])
+    assert patches(piece(9.0), 1600)[1] == patches(piece(99.0), 1600)[1]
+    net = Net()
+
+    def nxt(gaze):
+        _grown, outs = net.push_many([net.see(*gaze)], [mark("check")])
+        return outs[0]
+
+    assert not torch.allclose(nxt(patches(piece(9.0), 3000)), nxt(patches(piece(99.0), 3000)))
+
+
+def test_a_print_inside_the_second_changes_the_grade_and_stays_in_the_piece():
+    from orion.models.cosmo.grammar import parse
+    from orion.models.cosmo.hound.look import patches
+    from orion.models.cosmo.interpret import Message
+    from orion.models.cosmo.mark import hit, lines
+    from orion.models.cosmo.tape import Tape
+
+    def rows(spike: float) -> list[Message]:
+        return [Message(7, "deal", stamp, price) for stamp, price in ((0, 100.0), (1000, 108.0), (1400, spike), (1500, 104.0))]
+
+    def piece(spike: float) -> Tape:
+        tape = Tape()
+        for row in rows(spike):
+            tape.append(row)
+        return tape
+
+    future = [(1800, 106.0), (2000, 110.0), (2300, 107.0)]
+    entry, stop, exit = parse("deal"), parse("hold(deal,below)"), parse("hold(deal,above)")
+
+    def graded(spike: float) -> bool:
+        asked, protected, target = lines(entry, stop, exit, rows(spike), 1600)
+        return hit(future, 1600, asked, protected, target, 2000, 2300)
+
+    assert graded(112.0) is False
+    assert graded(101.0) is True
+    high = patches(piece(112.0), 1600)
+    low = patches(piece(101.0), 1600)
+    assert 1400 in high[3] and high[1] != low[1]
+    assert [stamp for stamp in high[3] if stamp <= 1000] == [stamp for stamp in low[3] if stamp <= 1000]
+    left = Tape()
+    right = Tape()
+    left.append(Message(7, "ticker", 0, 1.0, "", None, columns=(("bid1", 10.0),)))
+    right.append(Message(7, "ticker", 0, 1.0, "", None, columns=(("bid1", 20.0),)))
+    assert patches(left, 0)[1] != patches(right, 0)[1]
+
+
+def test_a_level_stays_a_point_and_a_small_series_keeps_its_own_scale():
+    from orion.models.cosmo.hound.clock import PARTS, token
+    from orion.models.cosmo.hound.encode import token_id
+    from orion.models.cosmo.hound.look import patches
+    from orion.models.cosmo.interpret import Message
+    from orion.models.cosmo.tape import Tape
+
+    def path(prices: list[float]) -> list[float]:
+        tape = Tape()
+        for stamp, price in enumerate(prices):
+            tape.append(Message(7, "deal", stamp, price))
+        return patches(tape, len(prices))[1]
+
+    assert path([10.0]) != path([20.0])
+    moved = path([100.0, 108.0, 104.0])
+    assert abs(moved[0] - moved[1]) > 0.5
+    tape = Tape()
+    tape.append(Message(7, "deal", 0, 10000.0))
+    tape.append(Message(7, "deal", 1, 10008.0))
+    tape.append(Message(7, "funding", 0, 0.01))
+    tape.append(Message(7, "funding", 1, 0.02))
+    tape.append(Message(7, "ticker", 0, 1.0, "", None, rest=(("rise_fall_rates", (0.1, 0.2)), ("zone", "UTC"))))
+    ids, values, _missing, _stamps = patches(tape, 1)
+    fine = [
+        value
+        for got, value in zip(ids, values)
+        if got == token_id(token("funding", "fine"))
+    ]
+    assert len(fine) == 2 and abs(fine[0] - fine[1]) > 0.01
+    for part in PARTS:
+        got = [value for ident, value in zip(ids, values) if ident == token_id(token("funding", part))]
+        assert len(got) == 2
+    rates = [value for got, value in zip(ids, values) if got == token_id("ticker_rise_fall_rates")]
+    assert rates[0] != rates[1]
+
+
+def test_a_column_without_a_token_and_a_flag_still_reach_the_gaze():
+    from orion.models.cosmo.hound.encode import token_id
+    from orion.models.cosmo.hound.look import patches
+    from orion.models.cosmo.interpret import Message
+    from orion.models.cosmo.tape import Tape
+
+    tape = Tape()
+    tape.append(Message(7, "ticker", 0, None, "", None, (("spread_bp", 3.0),), (("flags", (True, False)),)))
+    tape.append(Message(7, "ticker", 1, 5.0))
+    ids, values, _missing, stamps = patches(tape, 1)
+    spread = token_id("ticker_spread_bp")
+    flag = token_id("ticker_flags")
+    assert spread in ids and flag in ids
+    assert values[ids.index(spread)] != 0.0
+    flagged = [values[index] for index, token in enumerate(ids) if token == flag]
+    assert len(flagged) == 2 and flagged[0] != flagged[1]
+    assert 0 in stamps and 1 in stamps
+
+
 def test_fit_and_probe_run_and_a_repeat_surprises_less():
     net = Net()
     blocks = [_block()]

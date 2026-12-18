@@ -17,7 +17,7 @@ class Message:
     symbol: int
     stream: str
     recv_ms: int
-    value: float
+    value: float | None = None
     side: str = ""
     size: float | None = 0.0
     columns: tuple[tuple[str, float], ...] = ()

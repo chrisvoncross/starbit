@@ -188,11 +188,12 @@ def _follow(token: str, place: str, need: bool) -> tuple[tuple[str, bool], ...]:
     return tuple((slot, False) for slot in slots)
 
 
-def draw_group(net, context, size: int, chain: int) -> list[tuple[list[Term], list[Term] | None]]:
+def draw_group(net, context, size: int, chain: int, gaze=None) -> list[tuple[list[Term], list[Term] | None]]:
     """``size`` chains from one stand. A chain that does not finish three prices returns no prices."""
     if size < 1 or chain < 1:
         raise ValueError("the group and the chain are declared")
-    past = net.remember(list(context))
+    seen = net.see(*gaze) if gaze is not None else None
+    past = net.remember(list(context), seen)
     check = mark("check")
     stands, logits = net.push_many([past for _ in range(size)], [check] * size)
     walks = [_Walk(past, stand, logit) for stand, logit in zip(stands, logits)]

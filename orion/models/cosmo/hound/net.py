@@ -20,6 +20,9 @@ class Net(nn.Module):
         self.width = width
         self.embed = nn.Embedding(size(), width)
         self.value = nn.Parameter(torch.zeros(width))
+        self.look = nn.Linear(1, width)
+        nn.init.normal_(self.look.weight, std=1.0)
+        nn.init.ones_(self.look.bias)
         self.decoder = Decoder(width, layers, heads)
         self.grip = nn.Linear(width, len(vocab()))
         self.number = nn.Linear(width, 2)
@@ -38,13 +41,52 @@ class Net(nn.Module):
         grip, _number = self.forward(ids, values, missing, allowed)
         return grip[0, -1]
 
-    def remember(self, blocks: list[Block]) -> list[tuple[Tensor, Tensor]]:
-        """Keys and values of the finished blocks. Empty when nothing has been spoken."""
+    def remember(self, blocks: list[Block], stand: list[tuple[Tensor, Tensor]] | None = None) -> list[tuple[Tensor, Tensor]]:
+        """Keys and values of the finished blocks. A stand already there stays in front."""
         self.fit_vocab()
         if not blocks:
-            return self._blank()
+            return self._blank() if stand is None else stand
         ids, values, missing, allowed = sequence(blocks)
-        return self._fold(ids, values, missing, allowed)
+        if stand is not None and stand[0][0].shape[2] > 0:
+            past = stand[0][0].shape[2]
+            length = ids.shape[1]
+            wide = torch.zeros(1, length, past + length, dtype=torch.bool)
+            wide[:, :, :past] = True
+            wide[:, :, past:] = allowed
+            allowed = wide
+        else:
+            stand = None
+        return self._fold(ids, values, missing, allowed, stand)
+
+    def see(self, ids: list[int], values: list[float], missing: list[bool], buckets: list[int]) -> list[tuple[Tensor, Tensor]]:
+        """Every print up to the line stays its own key. The sentence reads them. A print reads no other print."""
+        self.fit_vocab()
+        if not ids:
+            return self._blank()
+        idt = torch.tensor(ids, dtype=torch.long).view(1, -1)
+        valt = torch.tensor(values, dtype=torch.float32).view(1, -1, 1)
+        mis = torch.tensor(missing, dtype=torch.bool).view(1, -1)
+        hidden = self.embed(idt) * self.look(valt)
+        hidden = torch.where(mis.unsqueeze(-1), self.embed.weight[mark("missing")], hidden)
+        return self._each(hidden)
+
+    def _each(self, hidden: Tensor) -> list[tuple[Tensor, Tensor]]:
+        grown = []
+        for layer in self.decoder.layers:
+            normed = layer.norm1(hidden)
+            batch, length, width = normed.shape
+            head = width // layer.heads
+
+            def split(tensor: Tensor) -> Tensor:
+                return tensor.view(batch, length, layer.heads, head).transpose(1, 2)
+
+            key, value = split(layer.k(normed)), split(layer.v(normed))
+            mixed = value.transpose(1, 2).contiguous().view(batch, length, width)
+            hidden = hidden + layer.out(mixed)
+            fed = layer.norm2(hidden)
+            hidden = hidden + layer.down(torch.nn.functional.gelu(layer.up(fed)))
+            grown.append((key, value))
+        return grown
 
     def push_many(self, stands: list[list[tuple[Tensor, Tensor]]], token_ids: list[int]) -> tuple[list[list[tuple[Tensor, Tensor]]], list[Tensor]]:
         """One new token on every stand. The logits are the next token, and they match ``logits``."""
@@ -122,7 +164,9 @@ class Net(nn.Module):
         return torch.where(missing.unsqueeze(-1), self.embed.weight[mark("missing")], hidden)
 
     def _fold(self, ids: Tensor, values: Tensor, missing: Tensor, allowed: Tensor, stand: list[tuple[Tensor, Tensor]] | None = None) -> list[tuple[Tensor, Tensor]]:
-        hidden = self._hidden(ids, values, missing)
+        return self._fold_hidden(self._hidden(ids, values, missing), allowed, stand)
+
+    def _fold_hidden(self, hidden: Tensor, allowed: Tensor, stand: list[tuple[Tensor, Tensor]] | None = None) -> list[tuple[Tensor, Tensor]]:
         if stand is None or stand[0][0].shape[2] == 0:
             grown = []
             for layer in self.decoder.layers:

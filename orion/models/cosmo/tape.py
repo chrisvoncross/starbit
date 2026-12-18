@@ -25,6 +25,7 @@ class Tape:
         self._col_at: dict[tuple[str, str], list[int]] = {}
         self._col: dict[tuple[str, str], list[float]] = {}
         self._rest: dict[str, list[tuple[int, tuple]]] = {name: [] for name in STREAMS}
+        self._at: dict[str, int | None] = {name: None for name in STREAMS}
 
     def append(self, message) -> None:
         if message.stream not in STREAMS:
@@ -33,8 +34,18 @@ class Tape:
             self.symbol = message.symbol
         elif message.symbol != self.symbol:
             raise ValueError("one symbol")
-        if self._recv[message.stream] and message.recv_ms < self._recv[message.stream][-1]:
+        last = self._at[message.stream]
+        if last is not None and message.recv_ms < last:
             raise ValueError("a tape is appended in time")
+        self._at[message.stream] = message.recv_ms
+        for name, number in message.columns:
+            key = (message.stream, name)
+            self._col_at.setdefault(key, []).append(message.recv_ms)
+            self._col.setdefault(key, []).append(float(number))
+        if message.rest:
+            self._rest[message.stream].append((message.recv_ms, message.rest))
+        if message.value is None:
+            return
         if message.stream == "depth":
             if message.side not in ("bid", "ask"):
                 raise ValueError("a depth message names a side")
@@ -51,12 +62,6 @@ class Tape:
             if len(self._size[message.stream]) != len(self._recv[message.stream]) - 1:
                 raise ValueError("a quantity is on every row or on none")
             self._size[message.stream].append(message.size)
-        for name, number in message.columns:
-            key = (message.stream, name)
-            self._col_at.setdefault(key, []).append(message.recv_ms)
-            self._col.setdefault(key, []).append(float(number))
-        if message.rest:
-            self._rest[message.stream].append((message.recv_ms, message.rest))
 
     @classmethod
     def from_messages(cls, messages: list) -> Tape:

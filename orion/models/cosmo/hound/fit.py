@@ -33,7 +33,7 @@ def reference(net: Net) -> Net:
     return twin
 
 
-def steer(net: Net, opt, anchor: Anchor, context: list[Block], draws: list[tuple[tuple[tuple[str, ...], ...], float]]) -> bool:
+def steer(net: Net, opt, anchor: Anchor, context: list[Block], draws: list[tuple[tuple[tuple[str, ...], ...], float]], gaze=None) -> bool:
     """One update. The spoken sentence is not a label. The direction is the clipped distance from the group, minus the KL to the reference."""
     if len(draws) < 2:
         return False
@@ -51,9 +51,9 @@ def steer(net: Net, opt, anchor: Anchor, context: list[Block], draws: list[tuple
     divergence = None
     used = 0
     groups = [sentences for sentences, _reward in draws]
-    news = _group_tokens(net, context, groups, grad=True)
-    olds = _group_tokens(net, context, groups, grad=False)
-    frozens = _group_tokens(anchor.net, context, groups, grad=False)
+    news = _group_tokens(net, context, groups, grad=True, gaze=gaze)
+    olds = _group_tokens(net, context, groups, grad=False, gaze=gaze)
+    frozens = _group_tokens(anchor.net, context, groups, grad=False, gaze=gaze)
     for new, old, frozen, advantage in zip(news, olds, frozens, advantages):
         if new is None or old is None or frozen is None or old.shape != new.shape or frozen.shape != new.shape:
             continue
@@ -101,11 +101,12 @@ def _tokens(net: Net, context: list[Block], sentences, grad: bool):
     return found[0]
 
 
-def _group_tokens(net: Net, context: list[Block], groups, grad: bool):
+def _group_tokens(net: Net, context: list[Block], groups, grad: bool, gaze=None):
     """One reading of the shared stand, then one forward for each sentence."""
     grad_on = torch.enable_grad() if grad else torch.no_grad()
     with grad_on:
-        stand = net.remember(list(context))
+        seen = net.see(*gaze) if gaze is not None else None
+        stand = net.remember(list(context), seen)
         return [_walk(net, stand, list(context), sentences) for sentences in groups]
 
 

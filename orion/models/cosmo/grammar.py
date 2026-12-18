@@ -36,6 +36,8 @@ COLUMNS = {
     "ticker_amount24": ("ticker", "amount24"),
     "ticker_rise_fall_rate": ("ticker", "rise_fall_rate"),
     "ticker_rise_fall_value": ("ticker", "rise_fall_value"),
+    "ticker_rise_fall_rates": ("ticker", "rise_fall_rates"),
+    "ticker_rise_fall_rates_of_timezone": ("ticker", "rise_fall_rates_of_timezone"),
     "ticker_funding_rate": ("ticker", "funding_rate"),
     "fair_ts_ns": ("fair", "ts_ns"),
     "index_ts_ns": ("index", "ts_ns"),
@@ -44,8 +46,28 @@ COLUMNS = {
     "funding_min_rate": ("funding", "min_rate"),
     "funding_next_settle_ms": ("funding", "next_settle_ms"),
     "funding_type": ("funding", "funding_type"),
+    "depth_bid": ("depth", "bid"),
+    "depth_ask": ("depth", "ask"),
+    "depth_bid_size": ("depth", "bid_size"),
+    "depth_ask_size": ("depth", "ask_size"),
+    "deal_size": ("deal", "size"),
 }
 COLUMN_OF = {pair: name for name, pair in COLUMNS.items()}
+_OPEN: dict[str, tuple[str, str]] = {}
+
+
+def column_token(stream: str, field: str) -> str:
+    """One token for a column that arrived. Existing names stay where they are."""
+    pair = (stream, field)
+    found = COLUMN_OF.get(pair)
+    if found is not None:
+        return found
+    name = f"{stream}_{field}"
+    while name in COLUMNS or name in _OPEN or name in STREAMS:
+        name = f"{name}_column"
+    _OPEN[name] = pair
+    COLUMN_OF[pair] = name
+    return name
 
 
 @dataclass(frozen=True)
@@ -168,8 +190,8 @@ def _parse(text: str, pos: int) -> tuple[Term, int]:
         if pos >= len(text) or text[pos] != ")":
             raise ValueError("a reading name is a sentence")
         return Term(name, tuple(args)), pos + 1
-    if name in COLUMNS:
-        return Term("leaf", COLUMNS[name]), pos
+    if name in COLUMNS or name in _OPEN:
+        return Term("leaf", (COLUMNS if name in COLUMNS else _OPEN)[name]), pos
     if name == "book":
         return Term("book"), pos
     if name in STREAMS:
@@ -289,9 +311,15 @@ def order(node: Term) -> Term:
 
 
 def vocab() -> tuple[str, ...]:
-    """Leaves, grips, the two arities of time, and the four words. ``ask`` is not here."""
+    """Leaves, grips, the two arities of time, and the four words. ``ask`` is not here.
+
+    Clock channels are last, so earlier grip indices stay put.
+    """
+    from orion.models.cosmo.hound.clock import PARTS, PRICE, SERIES, WIDE, token
+
     grips = tuple(grip for grip in GRIPS if grip != "time")
-    return STREAMS + tuple(COLUMNS) + grips + (TIME1, TIME2) + _WORDS + tuple(_ABBREV) + tuple(_BODIES)
+    clocks = tuple(token(series, part) for series in SERIES + PRICE + WIDE for part in PARTS)
+    return STREAMS + tuple(COLUMNS) + grips + (TIME1, TIME2) + _WORDS + tuple(_ABBREV) + tuple(_BODIES) + tuple(_OPEN) + clocks
 
 
 def tokens(node: Term) -> tuple[str, ...]:
@@ -342,7 +370,7 @@ def allows(place: str, token: str) -> bool:
     if token in ("factor", "shift", "recur", "step"):
         return False
     budget = int(place.removeprefix("expr"))
-    if token in STREAMS or token in COLUMNS or token == "book" or token == "size":
+    if token in STREAMS or token in COLUMNS or token in _OPEN or token == "book" or token == "size":
         return True
     if token in _WORDS:
         return False
@@ -361,7 +389,7 @@ def opened(place: str, token: str) -> tuple[str, ...]:
         return ()
     budget = int(place.removeprefix("expr"))
     child = f"expr{budget - 1}"
-    if token in STREAMS or token in COLUMNS or token == "book" or token in _ABBREV:
+    if token in STREAMS or token in COLUMNS or token in _OPEN or token == "book" or token in _ABBREV:
         return ()
     if token == "size":
         return ("expr0",)
@@ -466,8 +494,8 @@ def from_tokens(sequence: tuple[str, ...]) -> Term:
 def _from(sequence: tuple[str, ...], pos: int) -> tuple[Term, int]:
     token = sequence[pos]
     pos += 1
-    if token in COLUMNS:
-        return Term("leaf", COLUMNS[token]), pos
+    if token in COLUMNS or token in _OPEN:
+        return Term("leaf", (COLUMNS if token in COLUMNS else _OPEN)[token]), pos
     if token in STREAMS:
         return Term("leaf", (token,)), pos
     if token == "book":
