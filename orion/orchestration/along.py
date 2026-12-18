@@ -17,6 +17,7 @@ from orion.models.cosmo.grammar import order, render, tokens
 from orion.models.cosmo.hound.fit import Anchor, reference, steer
 from orion.models.cosmo.hound.keep import KEEP, load, save
 from orion.models.cosmo.hound.net import Net
+from orion.models.cosmo.hound.look import patches
 from orion.models.cosmo.hound.pick import draw_group
 from orion.models.cosmo.interpret import Message, numbers_at
 from orion.models.cosmo.mark import hit, ordered
@@ -121,11 +122,11 @@ def _follow(batches, symbol: int, hold_ms: int, tick: float, lr: float, log, kee
 
 
 def _learn(net, opt, anchor, tape, path, turn, context, hold_ms, tick, steps, hits, quiet):
-    graded, example = _graded(net, context, tape, path, turn, hold_ms)
+    graded, example, gaze = _graded(net, context, tape, path, turn, hold_ms)
     if len(graded) < 2:
         return steps, hits, quiet + 1, context, example
     draws = [(sentences, reward) for sentences, reward, _said in graded]
-    moved = steer(net, opt, anchor, context, draws)
+    moved = steer(net, opt, anchor, context, draws, gaze)
     if not moved:
         return steps, hits, quiet + 1, context, example
     for message in past([turn], turn.confirmed, tick):
@@ -138,8 +139,9 @@ def _graded(net, context, tape, path, turn, hold_ms: int):
     """Sixteen draws. A short chain and an unordered chain score zero and stay in the group."""
     graded = []
     example = ""
+    gaze = patches(tape, turn.at - hold_ms)
     with torch.no_grad():
-        drawn = draw_group(net, context, _GROUP, _CHAIN)
+        drawn = draw_group(net, context, _GROUP, _CHAIN, gaze)
     for thought, prices in drawn:
         if prices is None:
             example = _chain(thought, [], "short")
@@ -154,7 +156,7 @@ def _graded(net, context, tape, path, turn, hold_ms: int):
             continue
         said = _chain(thought, prices, "hit" if flag else "miss")
         graded.append((sentences, 1.0 if flag else 0.0, said))
-    return graded, example
+    return graded, example, gaze
 
 
 def _chain(thought, prices, mark: str) -> str:
@@ -251,8 +253,6 @@ def _messages(name: str, batch, symbol: int) -> list[Message]:
     rows = []
     for index, stamp in enumerate(columns["recv_ms"]):
         raw = columns[value_name][index]
-        if raw is None:
-            continue
         size = None
         if size_name is not None:
             qty = columns[size_name][index]
@@ -276,7 +276,12 @@ def _messages(name: str, batch, symbol: int) -> list[Message]:
                 rest.append((field, _kept(cell)))
             else:
                 extra.append((field, number))
-        rows.append(Message(symbol, leaf, int(stamp), float(raw), side, size, tuple(extra), tuple(rest)))
+        if raw is None and size is not None:
+            extra.append(("qty", float(size)))
+        if raw is None and not extra and not rest:
+            continue
+        held = None if raw is None else float(raw)
+        rows.append(Message(symbol, leaf, int(stamp), held, side, size, tuple(extra), tuple(rest)))
     return rows
 
 

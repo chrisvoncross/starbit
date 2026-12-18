@@ -36,7 +36,7 @@ def test_a_silent_turn_keeps_every_draw_at_zero():
     net = Net()
     net.fit_vocab()
     turn = Turn(1, 1000, 1.0, 1000, 1.0, 0, 1.0)
-    graded, _example = _graded(net, [], Tape(), [], turn, 200)
+    graded, _example, _gaze = _graded(net, [], Tape(), [], turn, 200)
     assert len(graded) == 16
     assert all(reward == 0.0 for _sentences, reward, _said in graded)
 
@@ -86,15 +86,15 @@ def test_a_group_moves_by_the_distance_from_its_mean():
     real_steer = along.steer
     real_graded = along._graded
 
-    def spy(net, opt, anchor, context, draws):
+    def spy(net, opt, anchor, context, draws, gaze=None):
         seen.append(draws)
-        return real_steer(net, opt, anchor, context, draws)
+        return real_steer(net, opt, anchor, context, draws, gaze)
 
     along.steer = spy
     along._graded = lambda net, context, tape, path, turn, hold_ms: ([
         ((("depth",), ("book",), ("deal",)), 1.0, "depth book deal"),
         ((("hold", "book", "below"), ("book",), ("deal",)), 0.0, "hold(book,below) book deal"),
-    ], "")
+    ], "", None)
     try:
         ride = _follow(iter([("deal", deal), ("depth", depth)]), 1, 200, 1.0, 1e-3, None)
     finally:
@@ -180,7 +180,7 @@ def test_the_line_reads_the_column_that_arrived_on_the_clock():
     assert seen == [[10.5]]
 
 
-def test_a_ticker_row_keeps_every_column_and_a_missing_price_is_skipped():
+def test_a_ticker_row_keeps_every_column_and_a_missing_price_keeps_the_rest():
     from decimal import Decimal
 
     batch = pa.table(
@@ -209,8 +209,13 @@ def test_a_ticker_row_keeps_every_column_and_a_missing_price_is_skipped():
         }
     ).to_batches()[0]
     rows = along._messages("ticker", batch, 187)
-    assert len(rows) == 1
-    row = rows[0]
+    assert len(rows) == 2
+    blank, row = rows
+    assert blank.recv_ms == 100
+    assert blank.value is None
+    assert dict(blank.columns)["bid1"] == 4.0
+    assert dict(blank.rest)["rise_fall_rates"] == (0.1, 0.2)
+    row = rows[1]
     assert row.recv_ms == 200
     assert row.value == 5.0
     assert row.size is None
