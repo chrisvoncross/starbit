@@ -17,7 +17,7 @@ import { paintEntropiev2 } from '../indicators/entropiev2/entropiev2.js';
 import { paintArcus } from '../indicators/arcus/arcus.js';
 import { paintUmbra } from '../indicators/umbra/umbra.js';
 import { loadPhase1Model, paintPhase1Model, phase1ArrowMarkers } from '../indicators/turns/phase1_model_exam.js';
-import { loadCosmo, paintCosmo } from '../indicators/cosmo/cosmo.js';
+import { paintCosmo } from '../indicators/cosmo/cosmo.js';
 import { loadNova, paintNova } from '../indicators/nova/nova.js';
 
 export class RealtimeController {
@@ -47,6 +47,7 @@ export class RealtimeController {
         this.allStochData = { stoch_k: [] };
 
         this.panelSetupDone = false;
+        this.strom = null;
     }
 
     init() {
@@ -56,8 +57,10 @@ export class RealtimeController {
         window._switchChartStyle = (style) => {
             this.chartCtx.switchChartStyle(style);
             this.paintTurns();
+            this.paintCosmo();
         };
         window._getChartStyle = () => this.chartCtx.getChartStyle();
+        window._paintOptimum = () => this.paintCosmo();
 
         window.addEventListener('resize', () => {
             this.chartCtx.chart.applyOptions({
@@ -93,10 +96,14 @@ export class RealtimeController {
     }
 
     seedHeikinAshiFromHistory() {
-        const active = this.chartCtx.getActiveSeries();
-        const allData = active.data();
-        if (!allData || allData.length === 0) return;
-        const last = allData[allData.length - 1];
+        const stored = typeof this.chartCtx.getHaData === 'function' ? this.chartCtx.getHaData() : [];
+        const ha = stored && stored.length ? stored : this.chartCtx.series.haSeries.data();
+        const last = ha && ha.length ? ha[ha.length - 1] : null;
+        if (!last || last.open == null || last.close == null) {
+            this.lastHaOpen = null;
+            this.lastHaClose = null;
+            return;
+        }
         this.lastHaOpen = last.open;
         this.lastHaClose = last.close;
         console.log(`🔗 HA state seeded from history: open=${this.lastHaOpen.toFixed(2)}, close=${this.lastHaClose.toFixed(2)}`);
@@ -198,11 +205,26 @@ export class RealtimeController {
         this.hasMoreData = message.has_more !== false;
 
         this.chartCtx.applyPrice(message.data);
+        this.chartCtx.setHaData(message.data);
         this.chartCtx.getActiveSeries().setData(message.data);
         if (message.raw_data && message.raw_data.length > 0) {
             this.chartCtx.setRawOhlcData(message.raw_data);
         }
-        if (this.chartCtx.getActiveSeries() !== this.chartCtx.series.haSeries) {
+        if (message.strom && Array.isArray(message.strom.path)) {
+            this.strom = message.strom;
+            this.chartCtx.setLineData(uniqueLine(message.strom.path));
+            this.chartCtx.switchChartStyle('line');
+            const styleBtn = document.querySelector('#chart-style-toggle');
+            if (styleBtn) {
+                const candleIcon = styleBtn.querySelector('.ip-style-candles');
+                const barIcon = styleBtn.querySelector('.ip-style-bars');
+                const lineIcon = styleBtn.querySelector('.ip-style-line');
+                if (candleIcon) candleIcon.style.display = 'none';
+                if (barIcon) barIcon.style.display = 'none';
+                if (lineIcon) lineIcon.style.display = '';
+                styleBtn.title = 'Stromlinie';
+            }
+        } else if (this.chartCtx.getActiveSeries() !== this.chartCtx.series.haSeries) {
             this.chartCtx.series.haSeries.setData(message.data);
         }
 
@@ -378,7 +400,11 @@ export class RealtimeController {
 
             registerIndicator('entropie', {}, () => this.paintEntropie());
             registerIndicator('entropiev2', {}, () => this.paintEntropiev2());
-            registerIndicator('cosmo', {}, () => this.paintCosmo());
+            registerIndicator('cosmo', {}, () => this.paintCosmo(), {
+                optimum: () => this.paintCosmo(),
+                positionen: () => this.paintCosmo(),
+                tabelle: () => this.paintCosmo(),
+            });
             registerIndicator('nova', {}, () => this.paintNova());
 
             registerIndicator(
@@ -396,7 +422,6 @@ export class RealtimeController {
         this.paintUmbra();
         this.paintArcus();
         loadPhase1Model(() => this.paintTurns());
-        loadCosmo(() => this.paintCosmo());
         loadNova(() => this.paintNova());
         loadLuma(() => this.paintLuma());
         loadLumaTrain(() => this.paintLumaTrain());
@@ -410,6 +435,10 @@ export class RealtimeController {
         const visibleCandles = 240;
         const show = () => {
             const scale = this.chartCtx.chart.timeScale();
+            if (this.chartCtx.getChartStyle() === 'line') {
+                scale.fitContent();
+                return;
+            }
             if (totalCandles <= 2) {
                 scale.fitContent();
                 return;
@@ -588,7 +617,16 @@ export class RealtimeController {
     }
 
     paintCosmo() {
-        paintCosmo({ chart: this.chartCtx.chart, enabled: isIndicatorVisible('cosmo') });
+        paintCosmo({
+            chart: this.chartCtx.chart,
+            series: this.chartCtx.getActiveSeries(),
+            marks: this.strom && this.strom.marks ? this.strom.marks : [],
+            enabled: isIndicatorVisible('cosmo'),
+            showOptimum: isFeatureVisible('cosmo', 'optimum'),
+            showPositions: isFeatureVisible('cosmo', 'positionen'),
+            showTable: isFeatureVisible('cosmo', 'tabelle'),
+            lineTimes: this.chartCtx.getChartStyle() === 'line',
+        });
     }
 
     paintNova() {
@@ -714,4 +752,20 @@ export class RealtimeController {
             this.stochObvIndicator.stochKSeries.update({ time: t, value: Number(ind.stoch_k.value) });
         }
     }
+}
+
+function uniqueLine(path) {
+    const points = [];
+    for (const row of path) {
+        const time = Number(row.t);
+        const value = Number(row.p);
+        if (!Number.isFinite(time) || !Number.isFinite(value)) continue;
+        if (points.length && points[points.length - 1].time === time) {
+            points[points.length - 1] = { time, value };
+            continue;
+        }
+        if (points.length && time < points[points.length - 1].time) continue;
+        points.push({ time, value });
+    }
+    return points;
 }

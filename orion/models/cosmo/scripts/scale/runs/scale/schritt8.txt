@@ -1,6 +1,0 @@
-cache minutes 199 distinct values, past must stay separated
-windows 39 collisions 0 pair 0 legal_fail 0 peak_fail 0
-holdout 1620/1620 rate 1
-pass
-t=180 deal_ts_ns pair apart asinh2_median gap 2.366e-08 scale 5.7343e+10
-t=180 deal_cts_ns pair apart asinh2_median gap 2.366e-08 scale 5.7343e+10

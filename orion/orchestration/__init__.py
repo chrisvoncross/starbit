@@ -1,1 +1,1 @@
-"""Der Aufruf. Er steht neben ingress und asof. Die Ordnung liegt in asof."""
+"""Der Aufruf. Er steht neben ingress. Die Chunks kommen aus dem Katalog."""

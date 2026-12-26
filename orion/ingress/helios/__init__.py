@@ -1,1 +1,1 @@
-"""Der Leser des Event-Bands. ``pin`` schreibt den Plan. ``scan`` liest die geplanten Dateien."""
+"""Der Leser der Farm. ``catalog`` nennt die Chunks. ``chunk`` liest die genannten Dateien."""

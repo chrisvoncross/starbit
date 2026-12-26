@@ -1,9 +1,0 @@
-step 16 median relative adjacent key gap
-depth_ts_ns sample 2000 mul0 1.206e-07 mul1 1.36e-05 add 1.769e-05
-dense around -59.0225 ulp 3.815e-06 n 500 mul0 1.203e-07 mul1 1.321e-07 add 1.161e-07
-deal sample 1524 mul0 1.362e-07 mul1 3.476e-05 add 4.472e-05
-ticker_high_24 sample 59 mul0 1.037e-07 mul1 1.613e-06 add 1.345e-06
-10vs20 mul0 rel 1.603e-07
-10vs20 mul1 rel 0.05639
-10vs20 add rel 0.053
-winner mul1 dense 1.321e-07 mul0 1.203e-07 10vs20 0.05639 fail

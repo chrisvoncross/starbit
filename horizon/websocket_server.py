@@ -8,6 +8,8 @@ Two modes (HORIZON_MODE):
   what the model sees). This is the retained legacy path and the DEFAULT.
 * ``tigris_range``     — one symbol, one time span, raw OHLC from the Tigris
   sealed partitions (``providers/tigris_range_provider.py``).
+* ``strom``            — one farm symbol, one time span, mid stream line and
+  the optimum entry and stop (``providers/strom_provider.py``).
 * ``transformer_view`` — renders EXACTLY what the Orion transformer ingests by
   reusing Orion's production sampler/normalization/pin path verbatim via
   ``providers/transformer_view_provider.py``. The as-of pin + resolved Lance
@@ -502,6 +504,29 @@ async def broadcast_candle(candle: dict):
 
 
 _tigris_range = None
+_strom = None
+
+
+def _ensure_strom():
+    """Load the requested farm span once. Later sockets reuse it."""
+    global _strom
+    if _strom is not None:
+        return _strom
+    start = _env("HORIZON_FROM")
+    end = _env("HORIZON_TO")
+    if not start or not end:
+        raise RuntimeError("strom needs HORIZON_FROM and HORIZON_TO")
+    from providers.strom_provider import ensure_env, load_strom, parse_bound
+
+    ensure_env()
+    symbol = int(str(CHART_SYMBOL))
+    chart = load_strom(symbol, parse_bound(start), parse_bound(end))
+    logger.info(
+        f"📡 Strom: symbol={chart['symbol']} path={len(chart['path'])} "
+        f"marks={len(chart['marks'])} candles={len(chart['candles'])}"
+    )
+    _strom = chart
+    return chart
 
 
 def _ensure_tigris_range():
@@ -535,6 +560,9 @@ async def startup_event():
     """Start background tasks on server startup (raw_farmer streaming only)."""
     if HORIZON_MODE == "tigris_range":
         await asyncio.to_thread(_ensure_tigris_range)
+        return
+    if HORIZON_MODE == "strom":
+        await asyncio.to_thread(_ensure_strom)
         return
     if HORIZON_MODE != 'raw_farmer':
         logger.info(f"🛰️  Mode={HORIZON_MODE}: farmer streaming task NOT started (pinned/replay-first).")
@@ -590,6 +618,8 @@ async def websocket_endpoint(websocket: WebSocket):
             await _handle_transformer_ws(websocket)
         elif HORIZON_MODE == 'tigris_range':
             await _handle_tigris_range_ws(websocket)
+        elif HORIZON_MODE == 'strom':
+            await _handle_strom_ws(websocket)
         else:
             await _handle_raw_farmer_ws(websocket)
     except WebSocketDisconnect:
@@ -599,6 +629,46 @@ async def websocket_endpoint(websocket: WebSocket):
         import traceback
         logger.error(f"WebSocket error: {type(e).__name__}: {e}\n{traceback.format_exc()}")
         active_connections.discard(websocket)
+
+
+async def _handle_strom_ws(websocket: WebSocket):
+    """Send the farm mid path, folded candles, and the optimum marks."""
+    chart = _ensure_strom()
+    payload = json.dumps(_sanitize_nans({
+        "type": "initial_data",
+        "data": chart["candles"],
+        "raw_data": chart["candles"],
+        "strom": {
+            "path": chart["path"],
+            "marks": chart["marks"],
+            "tick": chart["tick"],
+            "lead_ms": chart["lead_ms"],
+        },
+        "nwe_bands": EMPTY_NWE_BANDS.copy(),
+        "kyle_signals": [],
+        "zscore_data": EMPTY_ZSCORE.copy(),
+        "stoch_obv_data": EMPTY_STOCH.copy(),
+        "has_more": False,
+        "chunk_size": len(chart["candles"]),
+    }))
+    logger.info(f"📦 Strom payload: {len(chart['path'])} points, {len(payload) / 1024:.1f} KB")
+    await websocket.send_text(payload)
+    while True:
+        data = await websocket.receive_text()
+        try:
+            message = json.loads(data)
+        except json.JSONDecodeError:
+            continue
+        if message.get("type") == "load_more":
+            await websocket.send_text(json.dumps({
+                "type": "more_data",
+                "data": [],
+                "raw_data": [],
+                "nwe_bands": EMPTY_NWE_BANDS.copy(),
+                "zscore_data": EMPTY_ZSCORE.copy(),
+                "stoch_obv_data": EMPTY_STOCH.copy(),
+                "has_more": False,
+            }))
 
 
 async def _handle_tigris_range_ws(websocket: WebSocket):
@@ -1352,6 +1422,13 @@ async def api_config():
         body["symbol_id"] = _tigris_range.symbol_id
         body["candles"] = len(_tigris_range.candles)
         body["gaps"] = _tigris_range.gaps
+    if HORIZON_MODE == "strom" and _strom is not None:
+        body["from"] = _env("HORIZON_FROM")
+        body["to"] = _env("HORIZON_TO")
+        body["symbol_id"] = _strom["symbol"]
+        body["path"] = len(_strom["path"])
+        body["marks"] = len(_strom["marks"])
+        body["candles"] = len(_strom["candles"])
     return body
 
 
@@ -1443,6 +1520,7 @@ ASSET_PATHS = {
     "indicators/entropie/entropie.js",
     "indicators/entropiev2/entropiev2.js",
     "indicators/cosmo/cosmo.js",
+    "indicators/optimum/optimum.js",
     "indicators/nova/nova.js",
     "indicators/arcus/arcus.js",
     "indicators/umbra/umbra.js",

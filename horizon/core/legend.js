@@ -8,10 +8,11 @@ export function bindLegend(chart, getActiveSeries, legendEls) {
         const data = param.seriesData.get(activeSeries);
         if (!data) return;
 
-        const open = data.open;
-        const high = data.high;
-        const low = data.low;
-        const close = data.close;
+        const close = data.close ?? data.value;
+        if (close == null) return;
+        const open = data.open ?? close;
+        const high = data.high ?? close;
+        const low = data.low ?? close;
         const change = ((close - open) / open * 100).toFixed(2);
         const isUp = close >= open;
         const candleColor = isUp ? '#bdbfc6' : '#2c6ddd';

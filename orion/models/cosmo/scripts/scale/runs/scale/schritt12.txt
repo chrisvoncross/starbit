@@ -1,7 +1,0 @@
-depth_ts_ns cut ending 195
-params ('affine', 1.796831582164e+18, 88288000000.0, 1.0)
-distinct 397323
-adjacent float32 merges 854
-adjacent float64 merges 0
-first pair gap 999936 ns strain 1.1522847462109575e+07 bound 8388608
-pass

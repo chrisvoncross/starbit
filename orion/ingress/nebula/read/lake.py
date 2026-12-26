@@ -99,11 +99,11 @@ def open_lance(uri: str | os.PathLike[str], *, opener: Any = None):
     text = os.fspath(uri)
     if opener is not None:
         return opener(text)
+    if not is_remote(text) and not Path(text).exists():
+        raise FileNotFoundError(text)
     import lance
 
     if not is_remote(text):
-        if not Path(text).exists():
-            raise FileNotFoundError(text)
         return lance.dataset(text)
     try:
         return lance.dataset(text, storage_options=_storage_options() or None)

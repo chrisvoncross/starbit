@@ -1,4 +1,4 @@
-altes/
+altes/**/*.pkl
 .env
 mainmexckey.py
 *.egg-info/
@@ -17,6 +17,7 @@ orion/runs/**/best/**
 orion/runs/**/sketch.f32
 nova-scale-*/
 *.pt
+orion/models/cosmo/run/keep/
 *.npz
 *.csv
 __pycache__/
@@ -29,3 +30,4 @@ polaris/.venv/
 orion/models/kumoverse/wheels/
 orion/models/kumoverse/weights/**
 !orion/models/kumoverse/weights/README.md
+altes/ 

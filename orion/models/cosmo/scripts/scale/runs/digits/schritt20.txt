@@ -1,9 +1,0 @@
-step 20 separate keys, shared look, bias ones
-fine step 0.015625 grid 255 min rel 0.002172
-mid step 0.0625 grid 64 min rel 0.01245
-10 vs 20 rel 0.05639
-rebuild depth_ts_ns max abs ns 0 legal 397323/397323
-rebuild depth_cts_ns max abs ns 0 legal 429677/429677
-rebuild deal_ts_ns max abs ns 0 legal 1622/1622
-rebuild deal_cts_ns max abs ns 0 legal 1622/1622
-pass

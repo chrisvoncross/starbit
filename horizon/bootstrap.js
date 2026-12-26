@@ -6,6 +6,7 @@
 //
 //   raw_farmer       -> chart_realtime.js  (verbatim legacy base viz)
 //   tigris_range     -> chart_realtime.js  (one Tigris span, raw OHLC)
+//   strom            -> chart_realtime.js  (farm mid path, stream line)
 //   transformer_view -> transformer_view.js (Orion reuse seam + proof HUD)
 
 async function resolveMode() {
@@ -33,6 +34,6 @@ async function resolveMode() {
     if (mode === 'transformer_view') {
         await import('./transformer_view.js');
     } else {
-        await import('./chart_realtime.js?v=truezero3');
+        await import('./chart_realtime.js?v=stromha1');
     }
 })();

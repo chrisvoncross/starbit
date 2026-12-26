@@ -1,8 +1,0 @@
-reach [1796820060168, 1796831942282) minutes 199 installed scale.py
-windows 39 legal_fail 0 peak_fail 2
-holdout distinct 1620/1620 rate 1 quiet 484/484
-form flips 439 noise 238 noise_rate 0.5421
-flat asinh |f| nonzero 243 min 1.9e-05 max 28.91 zeros 39
-fail
-t=140 peak 0.06845 quiet 1 loud 14.61
-t=180 peak 0.09978 quiet 1.441 loud 14.44

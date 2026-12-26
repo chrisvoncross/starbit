@@ -108,7 +108,7 @@ export const DEFAULT_INDICATOR_REGISTRY = {
         name: 'True Zero',
         shortName: 'True Zero',
         type: 'overlay',
-        visible: true,
+        visible: false,
         expanded: true,
         paneIndex: 0,
         features: {
@@ -151,9 +151,14 @@ export const DEFAULT_INDICATOR_REGISTRY = {
         name: 'Cosmo',
         shortName: 'Cosmo',
         type: 'overlay',
-        visible: false,
+        visible: true,
+        expanded: true,
         paneIndex: 0,
-        features: {},
+        features: {
+            optimum: { name: 'Optimum', color: '#ef5350', visible: true },
+            positionen: { name: 'Positionen', color: '#3ddc6a', visible: false },
+            tabelle: { name: 'Tabelle', color: '#e8e8e8', visible: false },
+        },
     },
     nova: {
         name: 'Nova',

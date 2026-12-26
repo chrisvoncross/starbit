@@ -104,14 +104,18 @@ const _barIconSvg = `<svg viewBox="0 0 20 20" width="14" height="14">
     <line x1="4" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.5"/>
     <line x1="10" y1="14" x2="16" y2="14" stroke="currentColor" stroke-width="1.5"/>
 </svg>`;
+const _lineIconSvg = `<svg viewBox="0 0 20 20" width="14" height="14">
+    <polyline points="2,14 7,8 12,11 18,4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+</svg>`;
 
 function _buildPanelHTML() {
     let html = `<div class="ip-header">
         <span class="ip-title">Indicators</span>
         <div class="ip-header-actions">
-            <button class="ip-style-toggle" id="chart-style-toggle" title="Toggle chart style (Candles / OHLC Bars)">
+            <button class="ip-style-toggle" id="chart-style-toggle" title="Toggle chart style (Candles / OHLC Bars / Stromlinie)">
                 <span class="ip-style-icon ip-style-candles">${_candleIconSvg}</span>
                 <span class="ip-style-icon ip-style-bars" style="display:none">${_barIconSvg}</span>
+                <span class="ip-style-icon ip-style-line" style="display:none">${_lineIconSvg}</span>
             </button>
             <button class="ip-collapse-btn" title="Collapse panel">▾</button>
         </div>
@@ -503,23 +507,26 @@ function _bindEvents() {
         styleBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             const current = window._getChartStyle ? window._getChartStyle() : 'candles';
-            const cycle = { 'candles': 'raw', 'raw': 'bars', 'bars': 'candles' };
+            const cycle = { 'candles': 'raw', 'raw': 'bars', 'bars': 'line', 'line': 'candles' };
             const next = cycle[current] || 'candles';
             if (window._switchChartStyle) window._switchChartStyle(next);
-            // Toggle icon visibility + label
             const candleIcon = styleBtn.querySelector('.ip-style-candles');
             const barIcon = styleBtn.querySelector('.ip-style-bars');
+            const lineIcon = styleBtn.querySelector('.ip-style-line');
+            candleIcon.style.display = 'none';
+            barIcon.style.display = 'none';
+            lineIcon.style.display = 'none';
             if (next === 'bars') {
-                candleIcon.style.display = 'none';
                 barIcon.style.display = '';
                 styleBtn.title = 'Bloomberg OHLC Bars';
+            } else if (next === 'line') {
+                lineIcon.style.display = '';
+                styleBtn.title = 'Stromlinie';
             } else if (next === 'raw') {
                 candleIcon.style.display = '';
-                barIcon.style.display = 'none';
                 styleBtn.title = 'Raw OHLC Candles';
             } else {
                 candleIcon.style.display = '';
-                barIcon.style.display = 'none';
                 styleBtn.title = 'Heikin Ashi Candles';
             }
         });

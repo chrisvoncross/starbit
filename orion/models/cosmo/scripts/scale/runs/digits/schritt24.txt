@@ -1,6 +1,0 @@
-series	gap	W	fit_index	band_index	levels_needed	four_hold	rebuild_max
-depth_bid	0.1	25.6	-477..5	-722..15	1	1	0 legal 23458/23458
-depth_ask	0.1	25.6	-5..94	-55..766	1	1	0 legal 22377/22377
-depth_bid_size	1	256	-23..759	-23..1174	1	1	0 legal 20311/20311
-depth_ask_size	1	256	-22..759	-22..1149	1	1	0 legal 20200/20200
-depth_version	1	256	-220..220	-27054..220	2	1	0 legal 6948060/6948060
